@@ -637,7 +637,7 @@ It can be written as f(x) = (max(0,x))^2</div>
         <tr><td>mlp-s10</td><td class="num">2.901</td><td class="num">2.886</td></tr>
         <tr><td>glu-w1a</td><td class="num">2.802</td><td class="num">2.852</td></tr>
         <tr><td>glu-relu</td><td class="num">2.585</td><td class="num">2.852</td></tr>
-        <tr><td>glu-waleed</td><td class="num">2.283</td><td class="num">2.819</td></tr>
+        <tr><td>glu-w10</td><td class="num">2.283</td><td class="num">2.819</td></tr>
         <tr><td>glu-linear</td><td class="num">2.376</td><td class="num">2.814</td></tr>
         <tr><td>mlp-w1a</td><td class="num">1.770</td><td class="num">2.916</td></tr>
         <tr><td>glu-tanh</td><td class="num">1.792</td><td class="num">2.830</td></tr>
@@ -667,10 +667,10 @@ It can be written as f(x) = (max(0,x))^2</div>
         <tr><td>mlp-s10</td><td class="num">0.0487</td><td class="num">3.439</td><td class="num">0.989</td></tr>
         <tr><td>glu-tanh</td><td class="num">0.0483</td><td class="num">3.385</td><td class="num">0.983</td></tr>
         <tr><td>glu-linear</td><td class="num">0.0479</td><td class="num">3.377</td><td class="num">0.981</td></tr>
-        <tr><td>glu-waleed</td><td class="num">0.0479</td><td class="num">3.380</td><td class="num">0.984</td></tr>
+        <tr><td>glu-w10</td><td class="num">0.0479</td><td class="num">3.380</td><td class="num">0.984</td></tr>
         <tr><td>mlp-quadratic</td><td class="num">0.0477</td><td class="num">3.438</td><td class="num">0.992</td></tr>
-        <tr><td>glu-waleed10-beta10</td><td class="num">0.0476</td><td class="num">3.376</td><td class="num">0.981</td></tr>
-        <tr><td>glu-waleedglu_low</td><td class="num">0.0476</td><td class="num">3.379</td><td class="num">0.981</td></tr>
+        <tr><td>glu-w10-beta10</td><td class="num">0.0476</td><td class="num">3.376</td><td class="num">0.981</td></tr>
+        <tr><td>glu-w10glu_low</td><td class="num">0.0476</td><td class="num">3.379</td><td class="num">0.981</td></tr>
         <tr><td>mlp-squared_relu</td><td class="num">0.0466</td><td class="num">3.398</td><td class="num">0.997</td></tr>
         <tr><td>glu-w1a</td><td class="num">0.0450</td><td class="num">3.394</td><td class="num">0.990</td></tr>
         <tr><td>glu-relu</td><td class="num">0.0448</td><td class="num">3.374</td><td class="num">0.989</td></tr>
@@ -679,13 +679,13 @@ It can be written as f(x) = (max(0,x))^2</div>
         <tr><td>glu-gelu</td><td class="num">0.0431</td><td class="num">3.350</td><td class="num">0.980</td></tr>
         <tr><td>glu-situglu</td><td class="num">0.0429</td><td class="num">3.358</td><td class="num">0.982</td></tr>
         <tr><td>glu-silu</td><td class="num">0.0426</td><td class="num">3.354</td><td class="num">0.985</td></tr>
-        <tr><td>glu-silu-waleed10-beta10</td><td class="num">0.0424</td><td class="num">3.353</td><td class="num">0.982</td></tr>
+        <tr><td>glu-silu-w10-beta10</td><td class="num">0.0424</td><td class="num">3.353</td><td class="num">0.982</td></tr>
         <tr><td>mlp-gelu</td><td class="num">0.0389</td><td class="num">3.504</td><td class="num">0.988</td></tr>
-        <tr><td>mlp-waleed10-beta10</td><td class="num">0.0383</td><td class="num">3.681</td><td class="num">0.981</td></tr>
+        <tr><td>mlp-w10-beta10</td><td class="num">0.0383</td><td class="num">3.681</td><td class="num">0.981</td></tr>
         <tr><td>mlp-linear</td><td class="num">0.0382</td><td class="num">3.678</td><td class="num">0.994</td></tr>
         <tr><td>mlp-tanh</td><td class="num">0.0382</td><td class="num">3.677</td><td class="num">0.993</td></tr>
         <tr><td>mlp-silu</td><td class="num">0.0379</td><td class="num">3.567</td><td class="num">0.994</td></tr>
-        <tr><td>mlp-silu-waleed10-beta10</td><td class="num">0.0375</td><td class="num">3.569</td><td class="num">0.995</td></tr>
+        <tr><td>mlp-silu-w10-beta10</td><td class="num">0.0375</td><td class="num">3.569</td><td class="num">0.995</td></tr>
       </tbody>
     </table>
   </div>
@@ -788,16 +788,16 @@ dy/da = phi'(s) * w * q(bx) * f'(ax) * x   (3)
       </div>
     </div>
     <div class="info">
-      The critical insight is that every variant has dy/dw equals h. It is bounded, w-independent, and always safe. But every method except Waleed10 has dy/db and dy/da carrying a bare, unguarded w. Waleed10 is the only one where w is accompanied by a sech squared term that depends on w and actively shrinks as w grows. This is a self-brake.
+      The critical insight is that every variant has dy/dw equals h. It is bounded, w-independent, and always safe. But every method except W10 has dy/db and dy/da carrying a bare, unguarded w. W10 is the only one where w is accompanied by a sech squared term that depends on w and actively shrinks as w grows. This is a self-brake.
     </div>
     <table>
       <thead><tr><th>Variant</th><th class="num">dy/dw</th><th class="num">dy/db</th><th class="num">dy/da</th></tr></thead>
       <tbody>
         <tr><td>Bilinear</td><td class="num">h</td><td class="num">w*(ax)*x</td><td class="num">w*(bx)*x</td></tr>
-        <tr><td>WaleedGLU</td><td class="num">G*U</td><td class="num">w*G*x*sech²(bx/b1)</td><td class="num">w*U*x*sech²(ax/b1)</td></tr>
+        <tr><td>W10GLU</td><td class="num">G*U</td><td class="num">w*G*x*sech²(bx/b1)</td><td class="num">w*U*x*sech²(ax/b1)</td></tr>
         <tr><td>SiTUGLU</td><td class="num">G*U</td><td class="num">w*G*x*sech²(bx/b2)</td><td class="num">w*U*x*[...]</td></tr>
         <tr><td>SwiGLU</td><td class="num">silu(ax)*(bx)</td><td class="num">w*x*silu(ax)</td><td class="num">w*b*x²*silu'(ax)</td></tr>
-        <tr><td>Waleed10</td><td class="num">sech²(raw/b)*h</td><td class="num">sech²(raw/b)*w*(ax)*x</td><td class="num">sech²(raw/b)*w*(bx)*x</td></tr>
+        <tr><td>W10</td><td class="num">sech²(raw/b)*h</td><td class="num">sech²(raw/b)*w*(ax)*x</td><td class="num">sech²(raw/b)*w*(bx)*x</td></tr>
         <tr><td>PowLU</td><td class="num">(bx)*f(ax)</td><td class="num">w*x*f(ax)</td><td class="num">w*b*x²*f'(ax)</td></tr>
       </tbody>
     </table>
@@ -881,12 +881,12 @@ unmodified multiplicative factor. This holds independently of f and q.
   </div>
 
   <div class="box">
-    <div class="section-title">Waleed10: The Fix</div>
+    <div class="section-title">W10: The Fix</div>
     <div class="info">
       Theorem 5.1 identifies the output nonlinearity phi as the point of intervention. w can only acquire a self-limiting gradient term if phi is applied after the down-projection, so s equals w times h appears inside phi.
     </div>
     <div class="code-example">
-      <div class="label">Waleed10 definition</div>
+      <div class="label">W10 definition</div>
       <div class="response">
 f(z) = z,  q(z) = z,  phi(s) = beta_cap * tanh(s / beta_cap)
 h = (ax)(bx),  s = w*h
@@ -900,7 +900,7 @@ dy/da = sech²(s/beta_cap) * w*(bx)*x     (14)
       <span class="emphasis">Proposition:</span> All three gradients share the common factor sech squared of s over beta cap. Since s equals w times h, if w increases while h does not decrease correspondingly, absolute value of s increases and sech squared approaches 0. Unlike the previous setting, this factor depends explicitly on w and its magnitude decreases as w magnitude increases. This satisfies the property that SiTU-GLU and PowLU lack. There is now a term in dy/dw itself that shrinks as w grows.
     </div>
     <div class="info">
-      <span class="emphasis">Waleed10-SiLU:</span> combining both mechanisms gives the branch-level terms sech squared bounding the forward signal h, exactly as in SiTU-GLU. The output-level term sech squared specifically guards w. Neither term subsumes the other. They are independent properties.
+      <span class="emphasis">W10-SiLU:</span> combining both mechanisms gives the branch-level terms sech squared bounding the forward signal h, exactly as in SiTU-GLU. The output-level term sech squared specifically guards w. Neither term subsumes the other. They are independent properties.
     </div>
   </div>
 
@@ -913,8 +913,8 @@ dy/da = sech²(s/beta_cap) * w*(bx)*x     (14)
         <tr><td>GLU-SiLU</td><td>silu</td><td>identity</td><td>identity</td><td>No</td><td>No</td></tr>
         <tr><td>PowLU</td><td>piecewise power</td><td>identity</td><td>identity</td><td>No</td><td>No</td></tr>
         <tr><td>SiTU-GLU</td><td>b1*tanh/sigma</td><td>b2*tanh</td><td>identity</td><td>Yes</td><td>No</td></tr>
-        <tr><td>Waleed10</td><td>identity</td><td>identity</td><td>b_cap*tanh</td><td>No</td><td>Yes</td></tr>
-        <tr><td>Waleed10-SiLU</td><td>b1*tanh/sigma</td><td>b2*tanh</td><td>b_cap*tanh</td><td>Yes</td><td>Yes</td></tr>
+        <tr><td>W10</td><td>identity</td><td>identity</td><td>b_cap*tanh</td><td>No</td><td>Yes</td></tr>
+        <tr><td>W10-SiLU</td><td>b1*tanh/sigma</td><td>b2*tanh</td><td>b_cap*tanh</td><td>Yes</td><td>Yes</td></tr>
       </tbody>
     </table>
   </div>
@@ -922,22 +922,22 @@ dy/da = sech²(s/beta_cap) * w*(bx)*x     (14)
   <div class="box">
     <div class="section-title">Divergence Results: Normalized Activation Growth</div>
     <div class="info">
-      Source: divergence_act.html. Mean over all 100 layers. Base: glu-silu-waleed10 beta=10 equals 1 times.
+      Source: divergence_act.html. Mean over all 100 layers. Base: glu-silu-w10 beta=10 equals 1 times.
     </div>
     <div id="plot-div-act" style="height:500px;background:#0d0d0d;border-radius:8px;margin:16px 0"></div>
     <div class="info">
-      glu-silu-waleed10 shows near-perfect stability. Every other variant shows significant growth. SiTU-GLU variants reduce growth substantially but down_proj growth remains the largest column.
+      glu-silu-w10 shows near-perfect stability. Every other variant shows significant growth. SiTU-GLU variants reduce growth substantially but down_proj growth remains the largest column.
     </div>
   </div>
 
   <div class="box">
     <div class="section-title">Divergence Results: Normalized Gradient Growth</div>
     <div class="info">
-      Source: divergence_grads.html. Mean over all 100 layers. Base: glu-silu-waleed10 beta=10 equals 1 times.
+      Source: divergence_grads.html. Mean over all 100 layers. Base: glu-silu-w10 beta=10 equals 1 times.
     </div>
     <div id="plot-div-grads" style="height:500px;background:#0d0d0d;border-radius:8px;margin:16px 0"></div>
     <div class="info">
-      Gradient growth tells the same story. Unguarded variants show massive divergence. Waleed10 self-brakes. At beta=0.5, training diverged. The cap was too tight for that configuration.
+      Gradient growth tells the same story. Unguarded variants show massive divergence. W10 self-brakes. At beta=0.5, training diverged. The cap was too tight for that configuration.
     </div>
   </div>
 
@@ -951,10 +951,10 @@ dy/da = sech²(s/beta_cap) * w*(bx)*x     (14)
       <tbody>
         <tr><td>situglu</td><td class="num">gate = 4*tanh(gate/4)*sigmoid(gate), up = 25*tanh(up/25)</td></tr>
         <tr><td>situglu_low</td><td class="num">gate = 2.5*tanh(gate/2.5)*sigmoid(gate), up = 4*tanh(up/4)</td></tr>
-        <tr><td>waleed</td><td class="num">gate = 4*tanh(gate/4), up = 25*tanh(up/25)</td></tr>
-        <tr><td>waleedglu_low</td><td class="num">gate = 2.5*tanh(gate/2.5), up = 4*tanh(up/4)</td></tr>
-        <tr><td>waleed10</td><td class="num">After down_proj: 10*tanh(output/10)</td></tr>
-        <tr><td>silu-waleed10</td><td class="num">silu activation + waleed10 clamping</td></tr>
+        <tr><td>w10glu</td><td class="num">gate = 4*tanh(gate/4), up = 25*tanh(up/25)</td></tr>
+        <tr><td>w10glu_low</td><td class="num">gate = 2.5*tanh(gate/2.5), up = 4*tanh(up/4)</td></tr>
+        <tr><td>w10</td><td class="num">After down_proj: 10*tanh(output/10)</td></tr>
+        <tr><td>silu-w10</td><td class="num">silu activation + w10 clamping</td></tr>
       </tbody>
     </table>
   </div>
@@ -971,7 +971,7 @@ dy/da = sech²(s/beta_cap) * w*(bx)*x     (14)
       3. <span class="emphasis">Branch bounding is not enough.</span> SiTU-GLU bounds both branches completely. But the down-projection weight remains unguarded. It drifts because nothing in dy/dw depends on w.
     </div>
     <div class="info">
-      4. <span class="emphasis">Waleed10 fixes it.</span> By placing the tanh cap after the down-projection, all three gradients acquire a sech squared term that shrinks as w grows. Self-limitation is achieved.
+      4. <span class="emphasis">W10 fixes it.</span> By placing the tanh cap after the down-projection, all three gradients acquire a sech squared term that shrinks as w grows. Self-limitation is achieved.
     </div>
     <div class="info">
       5. <span class="emphasis">Beta must be tuned.</span> Beta=10 works well. Beta=4 suppresses too much. Beta=0.5 causes divergence. The brake needs to be tight enough to work but loose enough to allow learning.
@@ -1072,14 +1072,14 @@ const divActData = [
   {run:'LM-glu-relu', gate_proj:1.03, up_proj:1.14, down_proj:3.35, attn:18.22, mlp:18.21},
   {run:'LM-glu-sigmoid', gate_proj:0.46, up_proj:2.84, down_proj:1.06, attn:3.67, mlp:3.71},
   {run:'LM-glu-silu', gate_proj:1.35, up_proj:1.33, down_proj:3.60, attn:14.48, mlp:14.46},
-  {run:'glu-silu-waleed10 β=10', gate_proj:1.00, up_proj:1.00, down_proj:1.00, attn:1.00, mlp:1.00},
-  {run:'glu-silu-waleed10 β=4', gate_proj:0.83, up_proj:0.82, down_proj:0.46, attn:0.44, mlp:0.44},
+  {run:'glu-silu-w10 β=10', gate_proj:1.00, up_proj:1.00, down_proj:1.00, attn:1.00, mlp:1.00},
+  {run:'glu-silu-w10 β=4', gate_proj:0.83, up_proj:0.82, down_proj:0.46, attn:0.44, mlp:0.44},
   {run:'glu-situglu', gate_proj:1.29, up_proj:1.50, down_proj:2.16, attn:8.13, mlp:8.13},
   {run:'glu-situglu_low', gate_proj:1.29, up_proj:1.58, down_proj:1.10, attn:4.19, mlp:4.19},
-  {run:'glu-waleed', gate_proj:1.89, up_proj:1.89, down_proj:1.98, attn:9.09, mlp:9.09},
-  {run:'glu-waleed10 β=10', gate_proj:1.20, up_proj:1.05, down_proj:0.53, attn:0.56, mlp:0.56},
-  {run:'glu-waleed10 β=4', gate_proj:0.91, up_proj:0.80, down_proj:0.22, attn:0.23, mlp:0.23},
-  {run:'glu-waleedglu_low', gate_proj:1.89, up_proj:1.88, down_proj:1.06, attn:4.64, mlp:4.64},
+  {run:'glu-w10', gate_proj:1.89, up_proj:1.89, down_proj:1.98, attn:9.09, mlp:9.09},
+  {run:'glu-w10 β=10', gate_proj:1.20, up_proj:1.05, down_proj:0.53, attn:0.56, mlp:0.56},
+  {run:'glu-w10 β=4', gate_proj:0.91, up_proj:0.80, down_proj:0.22, attn:0.23, mlp:0.23},
+  {run:'glu-w10glu_low', gate_proj:1.89, up_proj:1.88, down_proj:1.06, attn:4.64, mlp:4.64},
 ];
 
 const divGradsData = [
@@ -1089,14 +1089,14 @@ const divGradsData = [
   {run:'LM-glu-relu', gate:259037, up:162192, down:419055},
   {run:'LM-glu-sigmoid', gate:40461, up:8367, down:26838},
   {run:'LM-glu-silu', gate:204577, up:187432, down:274425},
-  {run:'glu-silu-waleed10 β=10', gate:1, up:1, down:1},
-  {run:'glu-silu-waleed10 β=4', gate:0.04, up:0.04, down:0.04},
+  {run:'glu-silu-w10 β=10', gate:1, up:1, down:1},
+  {run:'glu-silu-w10 β=4', gate:0.04, up:0.04, down:0.04},
   {run:'glu-situglu', gate:51780, up:94427, down:144235},
   {run:'glu-situglu_low', gate:15237, up:21521, down:64693},
-  {run:'glu-waleed', gate:32102, up:68029, down:127061},
-  {run:'glu-waleed10 β=10', gate:0.60, up:0.61, down:1.11},
-  {run:'glu-waleed10 β=4', gate:0.01, up:0.01, down:0.01},
-  {run:'glu-waleedglu_low', gate:10351, up:16665, down:59783},
+  {run:'glu-w10', gate:32102, up:68029, down:127061},
+  {run:'glu-w10 β=10', gate:0.60, up:0.61, down:1.11},
+  {run:'glu-w10 β=4', gate:0.01, up:0.01, down:0.01},
+  {run:'glu-w10glu_low', gate:10351, up:16665, down:59783},
 ];
 
 function drawDivergencePlots() {
