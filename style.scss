@@ -362,3 +362,38 @@ code, pre {
   background: #0d0d0d;
   color: #d4d4d4;
 }
+
+/* Models page */
+.model-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.model-card {
+  display: block;
+  background: #0d0d0d;
+  border: 1px solid #262626;
+  border-radius: 12px;
+  padding: 18px 20px;
+  text-decoration: none !important;
+  transition: border-color .15s ease;
+}
+
+.model-card:hover {
+  border-color: #f5f5f5;
+}
+
+.model-card .model-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: #f5f5f5;
+  word-break: break-word;
+}
+
+.model-card .model-meta {
+  font-size: 13px;
+  color: #8b8b8b;
+  margin-top: 6px;
+}
