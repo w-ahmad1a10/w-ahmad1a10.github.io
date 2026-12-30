@@ -1,0 +1,136 @@
+---
+layout: none
+title: "Tokenizer Bench"
+description: "How efficiently does each model turn text into tokens? Measured on a diverse corpus, in characters per token. Higher is leaner: less cost, more context."
+permalink: /blog/tokenizerbench.html
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tokenizer Bench</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#000000;color:#e5e5e5}
+.header{background:linear-gradient(135deg,#0d0d0d,#141414);padding:24px 32px;border-bottom:1px solid #262626}
+.header h1{font-size:22px;color:#e5e5e5;margin-bottom:4px}
+.header p{font-size:13px;color:#8b8b8b}
+.box{background:#0d0d0d;border:1px solid #262626;border-radius:8px;padding:16px;margin-bottom:16px}
+.section-title{font-size:16px;color:#e5e5e5;margin-bottom:12px;font-weight:600}
+.info{font-size:13px;color:#8b8b8b;margin-bottom:8px;line-height:1.6}
+.code-example{background:#0d0d0d;border:1px solid #262626;border-radius:6px;padding:12px;margin:8px 0;font-size:12px;color:#d4d4d4;overflow-x:auto}
+.code-example .label{font-size:10px;color:#8b8b8b;text-transform:uppercase;margin-bottom:4px}
+.code-example .response{color:#f59e0b}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid #262626}
+th{color:#8b8b8b;font-weight:500;text-transform:uppercase;font-size:11px}
+td{color:#e5e5e5}
+tr:hover td{background:#141414}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.highlight{color:#f59e0b;font-weight:600}
+.emphasis{color:#a78bfa;font-weight:600}
+.model-selector{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.model-btn{padding:6px 12px;border:1px solid #262626;border-radius:6px;background:#000000;color:#8b8b8b;cursor:pointer;font-size:11px}
+.model-btn.active{border-color:#e5e5e5;color:#e5e5e5}
+.model-btn.disabled{opacity:0.3;text-decoration:line-through}
+p{margin:10px 0;line-height:1.65}
+figure.fig{margin:16px 0}
+figure.fig img{max-width:100%;border-radius:8px;border:1px solid #262626;display:block}
+figure.fig figcaption{font-size:12px;color:#8b8b8b;margin-top:8px;line-height:1.6}
+blockquote.quote{margin:16px 0;border-left:2px solid #404040;padding:4px 16px;color:#a3a3a3;font-style:italic;white-space:pre-wrap}
+ul.lim{margin:8px 0 16px 20px;color:#8b8b8b;font-size:13px;line-height:1.6}
+ul.lim li{margin-bottom:8px}
+.byline{font-size:13px;color:#8b8b8b}
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Tokenizer Bench</h1>
+  <p>How efficiently does each model turn text into tokens? Measured on a diverse corpus, in characters per token. Higher is leaner: less cost, more context.</p>
+</div>
+
+<div style="padding:24px 32px;max-width:900px;margin:0 auto">
+
+<div class="box">
+  <p class="info" style="margin-bottom:6px"><b>Authors:</b> <a href="https://x.com/wahmad1a10">@wahmad1a10</a> &amp; <a href="https://x.com/offpolicyy">@offpolicyy</a></p>
+  <p class="info" style="margin-bottom:0">Interactive demo: <a href="https://huggingface.co/spaces/deepnevro/Tokenizer-Bench">huggingface.co/spaces/deepnevro/Tokenizer-Bench</a></p>
+</div>
+
+<blockquote class="quote">How efficiently does each model turn text into tokens? Measured on a diverse corpus, in characters per token. Higher is leaner: less cost, more context.</blockquote>
+<figure class="fig"><img src="/images/tokenizer-bench/fig1.jpg" alt=""><figcaption>https://huggingface.co/spaces/deepnevro/Tokenizer-Bench</figcaption></figure>
+<p>In the last six months, the demand for tokens has skyrocketed. Developers (and pretty much everyone) are tokenmaxing. So it's worth asking ourselves: are all tokens the same? Is an OpenAI token the same as an Anthropic token, or a Qwen token?</p>
+<p>Right now, investors are betting on the premise that the TAM of intelligence is infinite and that tokens are a measure of intelligence. People brag on X that they spent a billion tokens in a week. But are a billion tokens of GPT-5.6 Sol the same as a billion tokens of Opus 4.8 or Fable-5? Is a token a good unit to measure intelligence?</p>
+<p>Based on our comparison across coding, agentic, multilingual, and general-chat evals, they are not. For the same 500K characters of text, MiniMax-M3 charges you for 137K tokens, GPT-5.6 Sol for 138K tokens, and Claude-Fable-5 for 232K tokens, 69% more than the others.</p>
+<p>This is not the cost of intelligence; it is the cost of tokenizer inefficiency. An inefficient tokenizer can charge 69% more than another model even when the output is the same. That inefficiency inflates the token count, which in turn drives down intelligence per token. So we believe tokens cannot be used as a true measure of intelligence, because they mean different things across models. One fair measure is characters.</p>
+<h2 class="section-title">The cost of encoding text</h2>
+<p>Every model provider charges us per token, and the price sheet tells us what a token costs. No price sheet tells us how many tokens our text will actually turn into, and that number is decided entirely by the tokenizer. It's the same on every request we send, and it controls the overall inference bill and how much of the text fits in the context window.</p>
+<p>Take one mid-sized code repository (about 1,000,000 characters, roughly 25,000 lines) and run it through four of the tokenizers here:</p>
+<figure class="fig"><img src="/images/tokenizer-bench/fig2.jpg" alt=""><figcaption>A mid-sized code repository (~1M characters) through four tokenizers, scored on each model's code characters-per-token. Counting tokens is free; "Cost at output rate" is tokens × the model's output price — what those tokens bill when the model actually processes them (see Section 8).</figcaption></figure>
+<p>It's the same repository in every row. Yet the worst tokenizer uses 183,000 more tokens than the best to read it, which means more than one whole extra copy stops fitting inside a 1M-token context window. Nobody has asked the model to do anything yet; this is just an overhead. How big that overhead gets, and what actually drives it, is what the rest of this is about.</p>
+<p>So that's the question Tokenizer Bench is built to answer: for the exact same text, how many tokens does each tokenizer spend?</p>
+<h2 class="section-title">Measuring efficiency in characters</h2>
+<p>The obvious thing to do is count tokens: Model A used 1,200, Model B used 1,500, so B is worse. That only works if a token is a fixed amount of text, and it isn't. A token is just whatever chunk a particular model's vocabulary happens to recognize, and no two vocabularies chop text up the same way. Comparing raw token counts across models is like comparing distances in "feet" when one country's foot is eleven inches and another's is thirteen. The numbers are real; they're just not measuring the same thing.</p>
+<p>You can watch it happen on a single sentence. Here is the same 72 characters, "Tokenizers turn text into tokens, and not every tokenizer agrees on how.", handed to three of the models in this benchmark:</p>
+<figure class="fig"><img src="/images/tokenizer-bench/fig3.jpg" alt=""><figcaption>The same 72 characters, three tokenizers. MiniMax-M3 and GPT-5.6 Sol segment it identically into 15 tokens. Claude-Fable-5 uses 28 for the same text; Anthropic publishes only a token count, not the boundaries, so its blocks show the count rather than where the splits fall.</figcaption></figure>
+<p>MiniMax-M3 and GPT-5.6 Sol both read the sentence in 15 tokens. Claude-Fable-5 spends 28 on the very same 72 characters. Go by token count and Fable-5 looks like it read almost twice as much, but of course it didn't; the sentence never changed. Its tokens are just smaller, so it needs more of them. That's the whole trap: a bigger token number can mean more text, or it can mean the same text sliced thinner, and the count alone can't tell you which. Characters don't have this problem, because a character belongs to the text, not to the model reading it. So we measure characters-per-token (C/T): how many characters of source text a tokenizer packs into one token, averaged over a fixed corpus. That one number is finally comparable across models whose vocabularies share nothing. Higher is better: the same text becomes fewer tokens, so it's cheaper, eats less context, and comes back faster.</p>
+<h2 class="section-title">The corpus</h2>
+<p>We took 700 million characters from 13 datasets across four categories, extracted the text once, and fed that frozen copy to all 16 models. The categories span around coding, agentic work, multilingual tasks and general chat. The goal of this experiment was to understand how different tokenizers perform across various text domains.</p>
+<figure class="fig"><img src="/images/tokenizer-bench/fig4.jpg" alt=""></figure>
+<p>Code and Multilingual carry the most weight on purpose: they're where tokenizers disagree the most. A vocabulary that learned mostly from English web text handles Python nothing like it handles Arabic, and that's exactly where the rankings pull apart. Agentic Traces (real multi-step tool-use transcripts) and Perfect Blend (a general-chat mix) fill in the ordinary text a deployed model actually spends most of its day on.</p>
+<h2 class="section-title">Overall results</h2>
+<p>Here's every model, ranked by characters-per-token averaged across all 13 datasets. The number on the right is the Tokenizer Cost: how many extra tokens a model spends on identical text compared to the leanest one here, i.e. (best_C/T ÷ this_C/T − 1) × 100. The winner sits at zero; everyone else is measured against it.</p>
+<figure class="fig"><img src="/images/tokenizer-bench/fig5.jpg" alt=""></figure>
+<p>The five most efficient tokenizers land within 5% of each other, so picking among them barely matters. Claude-Fable-5 needs 69% more tokens than MiniMax-M3 to encode the same text, and nothing else comes near it: the next-worst, Claude-Opus-4.6, sits all the way up at 28.6%.</p>
+<h2 class="section-title">Results by category</h2>
+<p>We showed the overall results above combined across all the categories.  Ranking of tokenizer shifts depending on the text domain. One tuned for code can fall apart on Arabic, and the reverse happens just as often. So the honest way to read this is as four separate leaderboards, not one:</p>
+<figure class="fig"><img src="/images/tokenizer-bench/fig6.jpg" alt=""></figure>
+<p>Kimi-K2.6/K3 is the clearest specialist in the field. It wins Code and Agentic Traces outright, then drops to 14th of 16 on Multilingual, 23.2% behind the leader there. MiniMax-M3 made the opposite bet: it takes Multilingual and Perfect Blend and is merely solid (5th) on Code, the profile of a vocabulary spread evenly instead of aimed at one thing. Neither is wrong; they're just built for different traffic. If your workload is 90% Python, where Kimi lands on Arabic simply never touches you. That's the whole reason to read the category charts and not the overall number before you pick a model.</p>
+<p>Claude-Fable-5 is the one thing that never moves: last in all four categories. Its worst showing is Multilingual, an 82.1% overhead cost. That's nearly double the tokens MiniMax needs for the same non-English text.</p>
+<h2 class="section-title">Vocabulary size and efficiency</h2>
+<p>The natural guess is that a bigger vocabulary can get a leaner tokenizer: more entries means more long, specific chunks get their own token instead of being split up. The guess points the right way, but it's far weaker than people assume. Across the 12 models that actually disclose a vocabulary size, size explains just 17% of the difference in efficiency (r² = 0.174), which leaves 83% to everything else.</p>
+<figure class="fig"><img src="/images/tokenizer-bench/fig7.jpg" alt=""></figure>
+<p>The sharpest counterexample sits at the far right of the chart. Gemma-4-31B-it carries the biggest vocabulary of anyone here (262,144 tokens) and still finishes 11th of 16, behind MiniMax-M3, whose vocabulary is 24% smaller. What actually separates a good tokenizer from a merely big one is what its vocabulary was trained on and how carefully its merge rules were tuned. </p>
+<h2 class="section-title">Cost and throughput</h2>
+<p>Characters-per-token tells us about the tokenizer. The actual inference bill and throughput are dependent on list price and serving speed, neither of which has anything to do with tokenization. To stop those from getting tangled together, the leaderboard carries four columns, two raw and two tokenizer-adjusted:</p>
+<figure class="fig"><img src="/images/tokenizer-bench/fig8.jpg" alt=""></figure>
+<p>The point of keeping both is that they often disagree. GPT-5.6 Sol has one of the best tokenizers here, within 0.5% of the top, and is still the second most expensive model per character at $8.30/M, simply because its list price is high. Grok-4.5 has a visibly worse tokenizer (a 4.8% cost) yet costs a fifth as much per character, $1.73/M, because its list price is a fifth of GPT-5.6's. $/M Chars is the number that present on invoice; $/M Token is the one on the sales page.</p>
+<figure class="fig"><img src="/images/tokenizer-bench/fig9.jpg" alt=""><figcaption>$/M Chars (bar) against $/M Token (dot). A divergence between the two indicates the tokenizer is affecting the effective cost.</figcaption></figure>
+<h2 class="section-title">Choice of price</h2>
+<p>Every model provider quotes two prices, input and output, and we went with output throughout. Here's why; Input pricing is noisy in ways that have nothing to do with the tokenizer: it's the cheaper side of the sheet, and it gets slashed by prompt caching, which changes from request to request. Output tokens are billed at the full rate, every single time. They're also where a bad tokenizer effects twice (more tokens to read prompt in, more tokens to say anything back), so output price gives the cleanest read on what the tokenizer alone is costing, with the caching and volume-discount noise stripped out.</p>
+<h2 class="section-title">Effects of Tokenizer Inefficiency</h2>
+<p>Cost is the obvious place tokenizer inflation shows up, but it's nowhere near the only one. Anything measured in tokens is effected by it.</p>
+<p>Sites like OpenRouter rank models by tokens processed, and to them a token is a token: they have no way of knowing that one model's tokens are smaller than another's. So a model with an inefficient tokenizer gets a bigger count for the exact same text. Part of what reads as "more usage" is really just "more tokens per character," and the ranking ends up measuring the tokenizer at least as much as the demand.</p>
+<p>The same inflation effects context window. A 1M-token window sounds like a fixed amount, but what has to fit inside it is characters, and an inefficient tokenizer spends more tokens per character, so it holds less of your actual text. We saw this back in Section 1: the repository that leaves room to spare on a lean tokenizer nearly fills the window on the worst one. The advertised context length is identical; the usable context is not.</p>
+<p>It even effects the speed benchmarks. Models are usually clocked in tokens per second, and a higher tokens/sec can just be an inefficient tokenizer. If a model emits more tokens for the same output, it can post a faster tokens/sec while actually handing you the same text (or less) each second. That's exactly why the leaderboard here also reports Chars/sec (Section 7): divide the speed back down to characters, and the model that looked quick on tokens can turn out slower on the thing you actually read.</p>
+<h2 class="section-title">How tokenizers evolve over time</h2>
+<p>One interesting question is whether tokenizers get better the way models get better, a little more with every release. To find out, we applied the same corpus and metric against the full public history of two families: Qwen, five generations from January 2024 to April 2026, and OpenAI, five tokenizer generations stretching back to 2019.</p>
+<figure class="fig"><img src="/images/tokenizer-bench/fig10.jpg" alt=""><figcaption>Marker size indicates vocabulary size; the amber ring marks a vocabulary expansion. Both series are flat far more often than they change.</figcaption></figure>
+<p>Qwen shipped four generations with a byte-identical tokenizer: 1.5, 2, 2.5, and 3, the exact same 151,643 entries for fifteen months, all landing within 0.001 chars/token of each other. The one real move in six generations came with Qwen3.6, where a 63% bigger vocabulary lifted efficiency 5.8% in a single step. OpenAI's story is the same shape, just stretched over more years: r50k_base carried GPT-2 through the entire Codex era untouched for three-plus years, and then two vocabulary doublings thirteen months apart (cl100k_base in 2023, o200k_base in 2024) did all the work. GPT-5.6 is still running that same o200k_base two years on.</p>
+<p>Qwen3.6's bigger vocabulary barely touched code (3.353 → 3.357 c/t) while it reshaped multilingual text (3.226 → 3.637, +12.7%). OpenAI's o200k_base did exactly the same thing over cl100k_base: code actually slipped a hair (3.493 → 3.478) while multilingual leapt 23.9%. Every expansion we can see in either family was spent on more languages, not on better code.</p>
+<h2 class="section-title">Efficiency and model capability</h2>
+<p>One counterargument to the inefficiency of tokenizers is that lean tokens provide fine-grained intelligence and can help more in arithmetic, and exact string editing tasks. The model spends more tokens on your text and gets a finer-grained view of it back, and pays for that view in exactly the cost and context this benchmark measures. Claude-Fable-5 has the worst tokenizer; its tokenizer may be tuned for capability, and the extra tokens you see here are the overhead of that choice.</p>
+<p>We have effective tokenflation between models right now. Whether it is done delibritely to show more token usage, charge more to users, or provide fine-grained intelligence is unknown right now.</p>
+<h2 class="section-title">Limitations</h2>
+<ul class="lim"><li class="info">Four models do not publish a vocabulary size: Grok-4.5, Gemini-3.5-Flash, and both Claude models. They are excluded from the Section 6 correlation and included elsewhere.</li>
+<li class="info">Prices are list prices. Caching, batch discounts, and negotiated rates change the amount actually paid. None of this relates to the tokenizer, so it is not modeled.</li>
+<li class="info">Throughput is a single reported figure per model taken from official providers, not an independent measurement, and varies with batch size, hardware, and load.</li>
+<li class="info">The benchmark measures input, not output. C/T on a fixed corpus is the cost of encoding text. How concise a model's own output is a separate, capability-dependent question.</li>
+<li class="info">Token counts computed with each model's own tokenizer: Hugging Face AutoTokenizer for MiniMaxAI/MiniMax-M3, tiktoken's o200k_base (via encoding_for_model("gpt-5")) for GPT-5.6 Sol, and Anthropic's count_tokens API for Claude-Fable-5. Anthropic returns only a count, not the token strings, so Fable-5's split points can't be shown; its 28 is the message count minus the fixed 6-token request overhead, isolated by differencing repeated copies of the sentence.</li></ul>
+<h2 class="section-title">Citation</h2>
+<p>Please cite this work as:</p>
+<blockquote class="quote">Ahmed, Waleed and Abideen, Zain ul, "Tokenizer Bench", Deepnevro, Jul 2026.</blockquote>
+<p>Or use the BibTeX citation:</p>
+<blockquote class="quote">@article{ahmed2026tokenizerbench,
+  author  = {Ahmed, Waleed and Abideen, Zain ul},
+  title   = {Tokenizer Bench},
+  journal = {Deepnevro},
+  year    = {2026},
+  note    = {https://huggingface.co/spaces/deepnevro/Tokenizer-Bench}
+}</blockquote>
+
+</div>
+</body>
+</html>
