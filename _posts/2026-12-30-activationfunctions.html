@@ -1,0 +1,1149 @@
+---
+layout: none
+title: "Activation Functions in LLM"
+description: "Why some survive deep training — and the hidden failure mode that kills the rest."
+permalink: /blog/activationfunctions.html
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activation Functions in LLM — Why Some Survive Deep Training and Others Don't</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+body{background:#000000;color:#cbd5e1;font-family:'Inter',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;font-size:17px;line-height:1.8}
+*{margin:0;padding:0;box-sizing:border-box}
+.header{background:linear-gradient(135deg,#0d0d0d,#141414);padding:28px 36px;border-bottom:1px solid #262626}
+.header h1{font-size:30px;color:#e5e5e5;margin-bottom:6px;line-height:1.3}
+.header p{font-size:17px;color:#8b8b8b;line-height:1.7}
+.box{background:#0d0d0d;border:1px solid #262626;border-radius:10px;padding:22px;margin-bottom:20px}
+.section-title{font-size:22px;color:#e5e5e5;margin-bottom:16px;font-weight:700;line-height:1.3}
+.info{font-size:17px;color:#cbd5e1;margin-bottom:18px;line-height:1.8}
+p.info{margin-bottom:18px}
+.code-example{background:#0d0d0d;border:1px solid #262626;border-radius:8px;padding:16px;margin:18px 0;font-family:'JetBrains Mono',Consolas,'Courier New',monospace;font-size:14px;color:#d4d4d4;overflow-x:auto;line-height:1.6}
+.code-example .label{font-size:12px;color:#8b8b8b;text-transform:uppercase;margin-bottom:6px;letter-spacing:0.08em}
+.code-example .response{color:#f59e0b;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid #262626}
+th{color:#8b8b8b;font-weight:500;text-transform:uppercase;font-size:12px;letter-spacing:0.05em}
+td{color:#e5e5e5}
+tr:hover td{background:#141414}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.highlight{color:#f59e0b;font-weight:600}
+.emphasis{color:#a78bfa;font-weight:600}
+.bar-cell{min-width:140px}
+.bar-bg{background:#141414;border-radius:4px;height:20px;position:relative;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .3s}
+.bar-text{position:absolute;right:8px;top:0;font-size:11px;color:#000000;font-weight:700;line-height:20px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Activation Functions in LLM</h1>
+  <p>Why some survive deep training — and the hidden failure mode that kills the rest</p>
+</div>
+
+<div style="padding:24px 32px">
+
+  <div class="box">
+    <div class="section-title">Introduction</div>
+    <div class="info">
+      LLMs are made up of a transformer repeated N times. Transformers were introduced in 2017 and they have 2 major components called Attention and FFN (Feed Forward Neural Network). Modern LLMs have changed relative to the original 2017 paper — one of those changes is the use of Gated Linear Units in the FFN part. This paper is mainly about Activation Functions.
+    </div>
+    <div class="info">
+      In LLMs, each token is assigned a vector X of dimensionality called D. This vector passes through the transformer, where it attends to other tokens and passes through an FFN, then it becomes a contextual vector. The FFN consists of 2 matrices called Up projection and Down projection. The Up projection is responsible for increasing the dimension of the vector X to Dff, and then the Down projection decreases the dimension again. We can write it like this:
+    </div>
+    <div class="code-example">
+      <div class="label">FFN as MLP</div>
+      <div class="response">Up output = Act[W1(x)]
+
+Down output = W2(Up output)</div>
+    </div>
+    <div class="info">
+      Simply, it's an MLP. The activation function used was ReLU in the 2017 paper but was replaced by GeLU in BERT and GPT-2. In 2020, Shazeer introduced the concept of GLU to transformers. GLU stands for gated linear units — now what are they? They were first introduced in 2017 by Yann. Their initial purpose was to be used with 1d conv networks for language processing; they were a replacement for traditional RNNs. After 2020, GLU in Transformers became defacto.
+    </div>
+    <div style="display:flex;justify-content:center;padding:20px 0">
+      <svg width="650" height="200" viewBox="0 0 650 200">
+        <!-- Input vector -->
+        <rect x="10" y="75" width="70" height="50" fill="#262626" stroke="#e5e5e5" stroke-width="2" rx="4"/>
+        <text x="45" y="105" text-anchor="middle" fill="#e5e5e5" font-size="13" font-family="Consolas" font-weight="bold">X</text>
+        <text x="45" y="145" text-anchor="middle" fill="#8b8b8b" font-size="10" font-family="Consolas">(D dimensions)</text>
+
+        <!-- Arrow 1 -->
+        <line x1="80" y1="100" x2="130" y2="100" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="130,100 118,94 118,106" fill="#e5e5e5"/>
+
+        <!-- Up Projection box -->
+        <rect x="130" y="55" width="120" height="90" fill="#0d0d0d" stroke="#f59e0b" stroke-width="2" rx="4"/>
+        <text x="190" y="88" text-anchor="middle" fill="#f59e0b" font-size="12" font-family="Consolas" font-weight="bold">W1</text>
+        <text x="190" y="105" text-anchor="middle" fill="#f59e0b" font-size="11" font-family="Consolas">Up Proj</text>
+        <text x="190" y="130" text-anchor="middle" fill="#8b8b8b" font-size="10" font-family="Consolas">(D → Dff)</text>
+
+        <!-- Arrow 2 -->
+        <line x1="250" y1="100" x2="290" y2="100" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="290,100 278,94 278,106" fill="#e5e5e5"/>
+
+        <!-- Activation box -->
+        <rect x="290" y="55" width="120" height="90" fill="#0d0d0d" stroke="#60a5fa" stroke-width="2" rx="4"/>
+        <text x="350" y="88" text-anchor="middle" fill="#60a5fa" font-size="12" font-family="Consolas" font-weight="bold">Act()</text>
+        <text x="350" y="105" text-anchor="middle" fill="#60a5fa" font-size="11" font-family="Consolas">GeLU/SiLU</text>
+        <text x="350" y="130" text-anchor="middle" fill="#8b8b8b" font-size="10" font-family="Consolas">Non-linear</text>
+
+        <!-- Arrow 3 -->
+        <line x1="410" y1="100" x2="450" y2="100" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="450,100 438,94 438,106" fill="#e5e5e5"/>
+
+        <!-- Intermediate vector -->
+        <rect x="450" y="75" width="70" height="50" fill="#262626" stroke="#60a5fa" stroke-width="2" rx="4"/>
+        <text x="485" y="105" text-anchor="middle" fill="#60a5fa" font-size="13" font-family="Consolas" font-weight="bold">Act</text>
+        <text x="485" y="145" text-anchor="middle" fill="#8b8b8b" font-size="10" font-family="Consolas">(Dff dimensions)</text>
+
+        <!-- Arrow 4 -->
+        <line x1="520" y1="100" x2="560" y2="100" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="560,100 548,94 548,106" fill="#e5e5e5"/>
+
+        <!-- Down Projection box -->
+        <rect x="560" y="55" width="80" height="90" fill="#0d0d0d" stroke="#f59e0b" stroke-width="2" rx="4"/>
+        <text x="600" y="88" text-anchor="middle" fill="#f59e0b" font-size="12" font-family="Consolas" font-weight="bold">W2</text>
+        <text x="600" y="105" text-anchor="middle" fill="#f59e0b" font-size="11" font-family="Consolas">Down</text>
+        <text x="600" y="118" text-anchor="middle" fill="#f59e0b" font-size="11" font-family="Consolas">Proj</text>
+
+        <!-- Title -->
+        <text x="325" y="30" text-anchor="middle" fill="#e5e5e5" font-size="15" font-family="Consolas" font-weight="bold">FFN = MLP Architecture</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">How GLU Operates</div>
+    <div class="info">
+      One thing to remember foremost is the difference between matrix multiplication and Hadamard product. Matrix multiplication is like this: A1*B1 + A2*B2 + ... And a Hadamard product is only A1*B1 – there's no addition.
+    </div>
+    <div style="display:flex;justify-content:center;padding:20px 0">
+      <svg width="700" height="280" viewBox="0 0 700 280">
+        <!-- Title -->
+        <text x="350" y="25" text-anchor="middle" fill="#e5e5e5" font-size="15" font-family="Consolas" font-weight="bold">GLU Architecture (Gated Linear Unit)</text>
+
+        <!-- Input vector -->
+        <rect x="10" y="120" width="70" height="50" fill="#262626" stroke="#e5e5e5" stroke-width="2" rx="4"/>
+        <text x="45" y="150" text-anchor="middle" fill="#e5e5e5" font-size="13" font-family="Consolas" font-weight="bold">X</text>
+        <text x="45" y="185" text-anchor="middle" fill="#8b8b8b" font-size="10" font-family="Consolas">(D dim)</text>
+
+        <!-- Split arrows -->
+        <line x1="80" y1="145" x2="130" y2="90" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="130,90 118,96 124,102" fill="#e5e5e5"/>
+        <line x1="80" y1="145" x2="130" y2="200" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="130,200 118,194 124,188" fill="#e5e5e5"/>
+
+        <!-- Gate Branch (top) -->
+        <rect x="130" y="50" width="110" height="80" fill="#0d0d0d" stroke="#f87171" stroke-width="2" rx="4"/>
+        <text x="185" y="78" text-anchor="middle" fill="#f87171" font-size="11" font-family="Consolas" font-weight="bold">W_gate</text>
+        <text x="185" y="95" text-anchor="middle" fill="#f87171" font-size="10" font-family="Consolas">Gate Proj</text>
+        <text x="185" y="118" text-anchor="middle" fill="#8b8b8b" font-size="9" font-family="Consolas">(D → Dff)</text>
+
+        <!-- Arrow to sigmoid -->
+        <line x1="240" y1="90" x2="280" y2="90" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="280,90 268,84 268,96" fill="#e5e5e5"/>
+
+        <!-- Sigmoid activation -->
+        <rect x="280" y="50" width="80" height="80" fill="#0d0d0d" stroke="#60a5fa" stroke-width="2" rx="4"/>
+        <text x="320" y="85" text-anchor="middle" fill="#60a5fa" font-size="11" font-family="Consolas" font-weight="bold">sigmoid()</text>
+        <text x="320" y="100" text-anchor="middle" fill="#60a5fa" font-size="10" font-family="Consolas">Sigmoid</text>
+        <text x="320" y="118" text-anchor="middle" fill="#8b8b8b" font-size="9" font-family="Consolas">(Gate)</text>
+
+        <!-- Up Branch (bottom) -->
+        <rect x="130" y="160" width="110" height="80" fill="#0d0d0d" stroke="#f59e0b" stroke-width="2" rx="4"/>
+        <text x="185" y="188" text-anchor="middle" fill="#f59e0b" font-size="11" font-family="Consolas" font-weight="bold">W_up</text>
+        <text x="185" y="205" text-anchor="middle" fill="#f59e0b" font-size="10" font-family="Consolas">Up Proj</text>
+        <text x="185" y="228" text-anchor="middle" fill="#8b8b8b" font-size="9" font-family="Consolas">(D → Dff)</text>
+
+        <!-- Arrow down (no activation for up) -->
+        <line x1="240" y1="200" x2="280" y2="200" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="280,200 268,194 268,206" fill="#e5e5e5"/>
+
+        <!-- Pass through for up (just label) -->
+        <rect x="280" y="160" width="80" height="80" fill="#0d0d0d" stroke="#8b8b8b" stroke-width="2" rx="4"/>
+        <text x="320" y="200" text-anchor="middle" fill="#8b8b8b" font-size="11" font-family="Consolas" font-weight="bold">Linear</text>
+        <text x="320" y="218" text-anchor="middle" fill="#8b8b8b" font-size="9" font-family="Consolas">(Identity)</text>
+
+        <!-- Hadamard Product -->
+        <line x1="360" y1="90" x2="400" y2="145" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="400,145 390,135 394,128" fill="#e5e5e5"/>
+        <line x1="360" y1="200" x2="400" y2="145" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="400,145 390,155 394,162" fill="#e5e5e5"/>
+
+        <rect x="400" y="105" width="80" height="80" fill="#0d0d0d" stroke="#a78bfa" stroke-width="3" rx="4"/>
+        <text x="440" y="140" text-anchor="middle" fill="#a78bfa" font-size="14" font-family="Consolas" font-weight="bold">h</text>
+        <text x="440" y="160" text-anchor="middle" fill="#a78bfa" font-size="10" font-family="Consolas">⊗ Hadamard</text>
+        <text x="440" y="175" text-anchor="middle" fill="#8b8b8b" font-size="9" font-family="Consolas">(Element-wise)</text>
+
+        <!-- Arrow to down proj -->
+        <line x1="480" y1="145" x2="530" y2="145" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="530,145 518,139 518,151" fill="#e5e5e5"/>
+
+        <!-- Down Projection -->
+        <rect x="530" y="105" width="80" height="80" fill="#0d0d0d" stroke="#f59e0b" stroke-width="2" rx="4"/>
+        <text x="570" y="133" text-anchor="middle" fill="#f59e0b" font-size="11" font-family="Consolas" font-weight="bold">W_down</text>
+        <text x="570" y="150" text-anchor="middle" fill="#f59e0b" font-size="10" font-family="Consolas">Down</text>
+        <text x="570" y="165" text-anchor="middle" fill="#f59e0b" font-size="10" font-family="Consolas">Proj</text>
+        <text x="570" y="178" text-anchor="middle" fill="#8b8b8b" font-size="9" font-family="Consolas">(Dff → D)</text>
+
+        <!-- Output -->
+        <line x1="610" y1="145" x2="660" y2="145" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="660,145 648,139 648,151" fill="#e5e5e5"/>
+
+        <rect x="660" y="120" width="35" height="50" fill="#262626" stroke="#e5e5e5" stroke-width="2" rx="4"/>
+        <text x="677" y="150" text-anchor="middle" fill="#e5e5e5" font-size="13" font-family="Consolas" font-weight="bold">Y</text>
+
+        <!-- Legend -->
+        <rect x="130" y="255" width="12" height="12" fill="#0d0d0d" stroke="#f59e0b" stroke-width="2"/>
+        <text x="148" y="266" fill="#8b8b8b" font-size="10" font-family="Consolas">Projection</text>
+
+        <rect x="230" y="255" width="12" height="12" fill="#0d0d0d" stroke="#60a5fa" stroke-width="2"/>
+        <text x="248" y="266" fill="#8b8b8b" font-size="10" font-family="Consolas">Activation</text>
+
+        <rect x="330" y="255" width="12" height="12" fill="#0d0d0d" stroke="#a78bfa" stroke-width="3"/>
+        <text x="348" y="266" fill="#8b8b8b" font-size="10" font-family="Consolas">Hadamard ⊗</text>
+
+        <rect x="450" y="255" width="12" height="12" fill="#0d0d0d" stroke="#f87171" stroke-width="2"/>
+        <text x="468" y="266" fill="#8b8b8b" font-size="10" font-family="Consolas">Gate Branch</text>
+
+        <rect x="560" y="255" width="12" height="12" fill="#0d0d0d" stroke="#8b8b8b" stroke-width="2"/>
+        <text x="578" y="266" fill="#8b8b8b" font-size="10" font-family="Consolas">Up Branch (Linear)</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Motivation: Why SSLMs and TinyStories?</div>
+    <div class="info">
+      Now I know the parameters are a lot less than what's used in present testings, but our dataset is the basis for SSLM (SUPER SMALL LANGUAGE MODELS) so scaling laws are still applicable at this scale.
+    </div>
+    <div class="info">
+      Before we move on: we used a Tiny Stories dataset, which was created because small language models like GPT-2 (124M) often fail to generate coherent text even after being trained on billions of tokens. Because it was like if a teacher wanted to see who was the most intelligent student of the class and the teacher gave everyone a calculus paper. Assume everyone in class was 6 years old. Even if one 6 year old was highly intelligent relative to his friends, testing with calculus won't tell you if he is intelligent or not. All kids will fail because the test is too difficult, but if you start with basic maths or general questions, the teacher could easily tell who is more intelligent. Now if we moved to 12th grade, asking calculus questions was perfectly correct and a great way to know who is more intelligent.
+    </div>
+    <div class="info">
+      "So the crux is: Tests should be scaled to the learner, ensuring it is hard enough to expose weaknesses but easy enough to show progress."
+    </div>
+    <div class="info">
+      So we scale the dataset down to Tiny Stories; its author showed that a SSLM can generate coherent text better and these models still follow scaling laws. For this reason, I chose this dataset and also due to compute limitations. I think to check which thing is better or worse in artificial intelligence, we need to test it across scales and then compare it. This reduces confusion and one can try to understand why something works and why not as it smoothens out noise and meaningful patterns start to emerge which then can be used to build better models. Why something works and why it does not – to fully understand it isn't easy as AI is sort of experimental science.
+    </div>
+    <div class="info">
+      To assure the generalization, I trained models on Fine Web Edu too across 2 scales.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Experimental Setup</div>
+    <div class="info">
+      My experimentation was based on 7 scales, tested across 2 datasets and I trained more than 350 models. Scaling laws were followed. This helped to understand why activation function worked and what was the reason Gated linear units are working. The 7 scales were as follows: 3L, 6L, 9L, 10L, 20L, 30L, 100L and the 2 datasets were Tiny Stories and Fine Web Edu. I also tested a harsh version which was done to check which functions survive harsh testing that provided a paradigm on the sheer stability provided by GLU which is lacked by old MLPs.
+    </div>
+    <div class="info">
+      In all these experiments only 1 thing was changed every time when we moved up the ladder and it was depth. Each scale update was based on adding more layers and I kept all other dimensions constant. This was to understand how different activation functions affect Language Models as depth increases because 1 function might dominate at 1 scale but fall behind at another scale. Ultimately, Artificial intelligence is all about scaling appropriately.
+    </div>
+    <div class="info">
+      To compare which model performs better or not, we use Kaplan's scaling exponent b. An activation function type with higher b is a good function.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Why 2 Datasets?</div>
+    <div class="info">
+      TinyStories is synthetic and controlled. FineWeb Edu is real educational web text. The purpose is to verify findings are not dataset-specific and to confirm that activation rankings generalize across different data distributions.
+    </div>
+    <div class="info">
+      Spearman rank correlations were 0.95 to 0.98. The relative ordering of activation functions is not dataset-specific.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">The Necessity of Non-Linearity</div>
+    <div class="info">
+      Now let's go ahead: first we'll understand what these activation functions are. A neural network is many neurons connected. There is an input and a weight and then an output, which becomes input for another weight. We ignored bias like Shazeer (2020) did.
+    </div>
+    <div class="info">
+      Now let us see an example:
+    </div>
+    <div class="code-example">
+      <div class="label">Linear collapse</div>
+      <div class="response">y = W1*x
+Z = W2*y
+
+We can write it like this too:
+Z = W2*(W1*x)   or   Z = (W2*W1)*x
+
+Which could become another matrix W of same dimensions:
+Z = W*x</div>
+    </div>
+    <div class="info">
+      This all becomes linear. We don't want pure linearity. Neural networks demand non-linearity because data is non-linear; it requires curves to be interpreted, not straight lines. The world is full of if-else, not everything increases in a straight line as we increase the input. AI models need non-linearity because real-world patterns are almost never straight lines.
+    </div>
+    <div class="info">
+      linear = "if I push twice as hard, I get exactly twice as much." the relationship is a straight line, everywhere.
+    </div>
+    <div class="info">
+      non-linear = "it depends on where you are." sometimes a tiny push causes a huge change; sometimes a huge push does almost nothing. real world data is never linear, embeddings and etc live in a highly non-linear space.
+    </div>
+    <div class="info">
+      Activation functions provide us with non-linearity and break the chain as shown above because the multiplication law of distributive functions fails when there exists non-linearity (multiplication is purely linear). Thus:
+    </div>
+    <div class="code-example">
+      <div class="label">Non-linearity breaks the chain</div>
+      <div class="response">y = ACT(W1*x)
+Z = W2*y
+Z = W2*ACT[(W1*x)]
+
+Z IS NOT EQUAL TO (W2*W1)*x ANYMORE BECAUSE OF ACT()</div>
+    </div>
+    <div class="info">
+      This shows the importance of non-linearity but I showed it with experiments too. I trained SSLM of 9, 21, 46 layers and removed any activation function. You can clearly see the degradation; I'm comparing it with a simple activation function ReLU. This non-linearity is important as shown below.
+    </div>
+    <div class="info">
+      From data, it's clear that when we didn't use any activation function, it resulted in worse. One thing I noticed is how linear MLP gets less good as the layer increases. Pure linear models can express only a limited amount of data. That limit grows slowly or not at all even if you stack 50 layers, and I checked it myself because all those 50 layers become 1 layer as shown in the above derivation.
+    </div>
+    <div class="info">
+      For this to prove, we'll use Kaplan scaling law and we'll report the scaling exponent b:
+    </div>
+    <div class="code-example">
+      <div class="label">Kaplan scaling law</div>
+      <div class="response">L(N) = a * N^(-b)
+
+Where L(N) is Loss at N layers and N is the number of layers used.
+(We can use non-embedding parameters too or Number of layers as 'N'
+as we increase in depth only so it would make no difference what we use as N.)</div>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Activation Function Zoo</div>
+    <div class="info">
+      Now in this paper, we'll discuss each activation function variant. We created a few variants too to show what is the requirement of an activation function. Let us start with Sigmoid and Tanh.
+    </div>
+    <div class="info">
+      <span class="highlight">Sigmoid and Tanh: Vanishing Gradients and the Zig-Zag</span>
+    </div>
+    <div class="info">
+      Sigmoid: non-linearity allows a model to learn complex relations; the simplest example is sigmoid. It's non-linear.
+    </div>
+    <div class="code-example">
+      <div class="label">Sigmoid</div>
+      <div class="response">sigma(x)  = 1 / (1 + e^(-x))
+sigma'(x) = sigma(x) * (1 - sigma(x))</div>
+    </div>
+    <div class="info">
+      But what are the requirements of non-linearity: there should be non-linearity, it shouldn't have a kink, it shouldn't saturate to kill useful signals. Now initial activation functions that were used a lot were sigmoid and tanh.
+    </div>
+    <div class="code-example">
+      <div class="label">Sigmoid and Tanh formulas</div>
+      <div class="response">sigma(x) = 1 / (1 + e^(-x))
+tanh(x)  = (e^x - e^(-x)) / (e^x + e^(-x))</div>
+    </div>
+    <div class="info">
+      <span class="highlight">Problem with them: vanishing gradient</span>, the maximum gradient offered by sigmoid was 0.25. In chain rule, derivatives are multiplied by each layer; the derivative of sigmoid gets multiplied to itself n times where n is the number of layers, 0.25^n. So even if each time the maximum derivative of sigmoid was achieved, it would quickly vanish. To resolve this, tanh was used.
+    </div>
+    <div class="code-example">
+      <div class="label">Tanh</div>
+      <div class="response">tanh(x)   = (e^x - e^(-x)) / (e^x + e^(-x))
+tanh'(x)  = 1 - tanh(x)^2</div>
+    </div>
+    <div class="info">
+      Which has a maximum gradient of 1 at 0 but tanh quickly saturates so tanh(10) is the same as tanh(100). In other words, it saturates so early, it isn't possible to get a perfect gradient every time to keep training stable when training across a large number of layers.
+    </div>
+    <div class="info">
+      Now there were several problems with sigmoid too, as sigmoid wasn't zero-centred thus always providing positive output. xi = sigma(zi) > 0 always (sigmoid never outputs negative values). When we write the derivative of a neuron, it can be written as:
+    </div>
+    <div class="code-example">
+      <div class="label">Neuron derivative (sigmoid zig-zag)</div>
+      <div class="response">dL/dwi = δ * xi</div>
+    </div>
+    <div class="info">
+      Where δ is the same scalar error signal for every weight in that neuron (it doesn't depend on weight i). Now X is always positive because sigmoid makes every input to the next neuron positive. Due to this, every weight is forced to move in the same direction (sign) as the upstream gradient. The optimal solution demands some weights increasing and others decreasing but sigmoid forces everyone to move in 1 direction. This causes a <span class="highlight">zig-zag problem</span> as δ has to be either positive or negative, so each time δ flips sign, it forces 1 weight to increase then next flip the same weight has to decrease; this forces oscillations which is the zig-zag.
+    </div>
+    <div class="info">
+      Now Tanh solves this zig-zag behaviour as tanh(z) in (-1,1). Since tanh outputs can be negative or positive, the inputs xi to the next neuron can have mixed signs; this allows for different signs for gradient update for each weight and prevents zig-zagging as Lwi=xi. As x can be positive or negative, thus for same δ, weights can increase or decrease.
+    </div>
+    <div class="info">
+      Now Tanh also faces the vanishing gradient problem.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">ReLU: Maximum Signal, but Kink and Dying Neurons</div>
+    <div class="info">
+      To prevent it, ReLU was introduced. The primary benefit of ReLU is to provide maximum signal to early layers, as the derivative doesn't vanish away.
+    </div>
+    <div class="info">
+      ReLU makes a negative value zero; this allows for sparsity. As the derivative of ReLU for positive values is 1, ReLU is linear for positive values; the derivative of ReLU can be multiplied across many layers and wouldn't vanish away as 1 raised to N is 1. Now ReLU provides non-linearity as it zeros out the negative side but it's purely linear at the positive side. That kink at zero is responsible for non-linearity.
+    </div>
+    <div class="code-example">
+      <div class="label">ReLU</div>
+      <div class="response">ReLU(z)   = max(0, z)
+ReLU'(z)  = { 1  if z > 0
+              0  if z <= 0</div>
+    </div>
+    <div class="info">
+      ReLU was defacto in image models for many years; it has few problems listed below.
+    </div>
+    <div class="info">
+      As it zeros out the derivative for a negative output, it prevents gradient updates. If pre-activation is negative, ReLU kills gradients for it and if it stays negative for many steps of training, it's never updated and the neuron permanently dies. The reason pre-activation gets negative permanently might be due to a bad update pushing the weights far negative thus resulting in Z < 0. Complete/permanent death: happens only when z < 0 simultaneously across every sample in the dataset.
+    </div>
+    <div class="info">
+      Now to the next problem of ReLU: the kink at zero. This kink produces noise for the optimizer because at near zero when pre-activation was positive, the model was taking a big gradient step and suddenly the gradient shuts down in the next step; the optimizer gets confused due to this kink. The optimizer can't know when it'll be shut down. This affects Adam a lot where moment and variance are stored. This demands continuous signal.
+    </div>
+    <div class="info">
+      Thirdly, the lack of curvature. ReLU is just a straight line on the positive side, so its slope never changes (ReLU''(z) = 0). Curvature normally acts like a warning sign for the optimizer – it tells it when to slow down before hitting a flat spot. Without curvature, ReLU gives the optimizer no such warning, so it walks at full speed until it suddenly hits the kink and the gradient drops to zero. Also, curvature lets one neuron capture more complex, bendy shapes by itself – ReLU can't do that alone, so you need many ReLU neurons stacked together just to fake a curve.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Leaky ReLU, ELU, GeLU, SiLU</div>
+    <div class="info">
+      Now to solutions proposed for these problems, that included Leaky ReLU, ELU, GeLU, SiLU. All of them primarily solve the above mentioned problem.
+    </div>
+    <div class="info">
+      LeakyReLU allows for negative signal to pass through:
+    </div>
+    <div class="code-example">
+      <div class="label">LeakyReLU</div>
+      <div class="response">LeakyReLU(z) = { z      if z > 0
+                 a*z    if z <= 0   (a small, e.g., 0.01)</div>
+    </div>
+    <div class="info">
+      This means that gradients can flow even if pre-activation is zero. But it still lacks curvature and has a kink at zero.
+    </div>
+    <div class="code-example">
+      <div class="label">ELU</div>
+      <div class="response">ELU(z) = { z              if z > 0
+           a*(e^z - 1)    if z <= 0</div>
+    </div>
+    <div class="info">
+      ELU allows for curvature on the negative side and removes the kink and is continuous at the negative side.
+    </div>
+    <div class="info">
+      Now to GeLU: what if instead of a hard yes/no (ReLU), or a random coin flip (dropout), the neuron got to "maybe" let you through – and that "maybe" depended on how good your number actually was? GeLU treats the activation like a smart gate. ReLU blocks everything below zero blindly; dropout blocks things randomly. GeLU instead asks: "how impressive is this number compared to a normal distribution?" If the number is highly positive, it passes through almost fully; if it's near average, about half passes; if it's very negative, almost nothing passes. The key is that the gate is smooth and adapts to the input's position on the bell curve. GeLU acted as a probabilistic gate and allowed the percentage of signal to pass through that was purely based on the position of that signal relative to the gaussian distribution.
+    </div>
+    <div class="info">
+      In AI models, we used the approximated version as follows:
+    </div>
+    <div class="code-example">
+      <div class="label">GeLU approximation</div>
+      <div class="response">GELU(x) ~= x * sigma(1.702 x) = x / (1 + e^(-1.702 x))</div>
+    </div>
+    <div class="info">
+      Now the same paper that introduced GeLU also introduced SiLU. It was later introduced as Swish too. It has this formula: Swish(x) = x * sigmoid(x).
+    </div>
+    <div class="info">
+      Before explaining it, one thing that's common in ReLU, GeLU and Swish and many more is the unboundedness on the positive side; this is very important and allows for full gradient to pass through but all of them are bounded below zero; this allows for regularisation by forgetting big negative values. SiLU and GeLU are both non-monotonic and amplify gradients before becoming linear on the positive side. They have negative gradients and dip at the negative side. This provides far more non-linearity and curvature and finishes the dying neuron problem along with having no kink at zero. SiLU is a form of GeLU which is slow to become linear.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Gated Linear Units (GLU)</div>
+    <div class="info">
+      Now let us move ahead to Gated Linear Units; they were introduced in 2016 by Yann Dauphin. It replaced GTU which can be written as below:
+    </div>
+    <div class="code-example">
+      <div class="label">GTU</div>
+      <div class="response">Y = tanh(X*W) ⊗ sigma(X*V)</div>
+    </div>
+    <div class="info">
+      It faces severe vanishing from both sides so Yann dropped the tanh and it became Gated Linear Unit as:
+    </div>
+    <div class="code-example">
+      <div class="label">GLU</div>
+      <div class="response">Y = (X*W) ⊗ sigma(X*V)</div>
+    </div>
+    <div class="info">
+      GLU provides a gating mechanism to amplify few signals and cancel few signals; the exact reason why they work so well is still not clearly known. I also tried a version without any activation function, which is called bilinear and written as follows; it performs better than raw GLU in LLMs.
+    </div>
+    <div class="code-example">
+      <div class="label">Bilinear</div>
+      <div class="response">Y = (X*W) ⊗ (X*V)</div>
+    </div>
+    <div class="info">
+      It might be due to the fact that it provides stronger non-linearity but it's still not clear why it works so better.
+    </div>
+    <div class="info">
+      To support the fact that gated linear unit always outperforms simple FFN, we ran tests of the following activation function in simple FFN variant and using GLU. The sheer gains of using GLU are also shown. They could easily survive harsh testing, while MLP variants failed to survive; all GLU variants were able to be highly scalable. This created a few questions because we used this setting as reported in Shazeer 2020, which involved setting the Dffn of GLU variants to 2/3 of MLP variants so parameters were equal.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Novel Variants: The Quadratic Gating Hypothesis</div>
+    <div class="info">
+      I assumed that this significant loss difference might be due to this reason somehow but to my surprise, I created a variant I call MLP-S10 which replicates SiLU-GLU as follows.
+    </div>
+    <div class="info">
+      SiLU GLU = (X*W) ⊗ SiLU(X*V)
+    </div>
+    <div class="info">
+      Where Z = X*V and Q = X*W. Now we can write it as follows:
+    </div>
+    <div class="code-example">
+      <div class="label">SiLU GLU decomposition</div>
+      <div class="response">SiLU GLU = (Q) ⊗ (Z ⊗ sigmoid Z)</div>
+    </div>
+    <div class="info">
+      Now as in MLP variants, we have no matrix V and we only use matrix W. So we assume that V = W and form this function MLP-S10, which is written as below.
+    </div>
+    <div class="code-example">
+      <div class="label">MLP-S10</div>
+      <div class="response">MLP-S10 = (Q ⊗ Q ⊗ sigmoid Q)</div>
+    </div>
+    <div class="info">
+      This outperformed MLP-ReLU and MLP-GeLU. This supports that we need some sort of gating mechanisms in networks but they should be quadratic alike. This version was the only one that could survive harsh testing of any MLP variant. This should lead research toward how more gating mechanisms along with x squared could help training. Primer: Searching for Efficient Transformers for Language Modeling 2021 shows that squared ReLU improves training as compared to Gated Linear Units. The reason GLU-SiLU still outperforms MLP-S10 comes down to how amplification is controlled by another matrix V instead of 1 matrix. It's known how S10 can cause activation blow up for higher values. I was surprised that MLP-SiLU gave poor performance relative to MLP-ReLU but it was still better than nothing and showed that the quadratic factor matters.
+    </div>
+    <div class="info">
+      MLP-Swish was also not commonly used in LLMs. When we think how GLU-SiLU became defacto in LLMs, there might be a reason that during training:
+    </div>
+    <div class="code-example">
+      <div class="label">SiLU GLU approximation</div>
+      <div class="response">SiLU GLU = (X*W) ⊗ SiLU(X*V)
+Assuming W ≈ V: ≈ (Z² ⊗ sigmoid Z)</div>
+    </div>
+    <div class="info">
+      This also gives evidence of how quadratic use can help training. To fully test this intuition, I tested 2 variants called quadratic and squared ReLU. Let us derive Sq.ReLU from GLU-ReLU (Primer):
+    </div>
+    <div class="code-example">
+      <div class="label">GLU-ReLU</div>
+      <div class="response">ReLU GLU = (X*W) ⊗ ReLU(X*V)
+Where Z = X*V and Q = X*W.
+ReLU GLU = (Q) ⊗ ReLU(Z)</div>
+    </div>
+    <div class="info">
+      Assume V = W so we derive it as:
+    </div>
+    <div class="code-example">
+      <div class="label">Squared ReLU</div>
+      <div class="response">Sq.ReLU(Z) = (Z) ⊗ ReLU(Z)
+
+It can be written as f(x) = (max(0,x))^2</div>
+    </div>
+    <div class="info">
+      The next variant I tested was simply squaring Z:
+    </div>
+    <div class="code-example">
+      <div class="label">Quadratic</div>
+      <div class="response">Quadratic(Z) = Z ⊗ Z</div>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">The Discovery: Quadratic Growth Matters</div>
+    <div class="info">
+      We started by testing single-matrix MLPs and the results were surprising. <span class="highlight">mlp-quadratic</span> (x squared) outperformed <span class="highlight">mlp-relu</span> at every depth.
+    </div>
+    <table>
+      <thead><tr><th>Variant</th><th class="num">10L Loss</th><th class="num">30L Loss</th></tr></thead>
+      <tbody>
+        <tr><td>mlp-quadratic</td><td class="num">3.076</td><td class="num">2.936</td></tr>
+        <tr><td>mlp-relu</td><td class="num">3.160</td><td class="num">2.999</td></tr>
+        <tr><td>mlp-s10</td><td class="num">3.068</td><td class="num">2.933</td></tr>
+        <tr><td>glu-silu</td><td class="num">3.030</td><td class="num">2.916</td></tr>
+      </tbody>
+    </table>
+    <div class="info">
+      Then came <span class="highlight">mlp-s10</span> which is x squared times sigmoid of x. This single-matrix version nearly matched the two-matrix GLU-SiLU. The takeaway is that the x squared factor is what matters most.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Why GLU Wins Over MLP</div>
+    <div class="info">
+      GLU uses two separate matrices W and V. The critical difference between mlp-silu and glu-silu is one factor of x.
+    </div>
+    <div class="code-example">
+      <div class="label">GLU-SiLU formula</div>
+      <div class="response">glu-silu = SiLU(X·W) ⊗ (X·V) = x² · sigmoid(x·W) · sigmoid(x·V)</div>
+    </div>
+    <table>
+      <thead><tr><th>Variant</th><th class="num">10L Loss</th><th class="num">30L Loss</th><th class="num">B</th></tr></thead>
+      <tbody>
+        <tr><td>mlp-silu</td><td class="num">3.269</td><td class="num">3.145</td><td class="num">0.0379</td></tr>
+        <tr><td>glu-silu</td><td class="num">3.030</td><td class="num">2.916</td><td class="num">0.0426</td></tr>
+      </tbody>
+    </table>
+    <div class="info">
+      mlp-silu is linear in x. glu-silu is quadratic. That extra x factor separates good from bad. GLU wins because it multiplies two independent branches, giving an x squared term that a single matrix can never produce.
+    </div>
+    <div class="info">
+      This also explains why glu-linear approximately equals mlp-quadratic. glu-linear with W=V reduces to x times x, which is exactly mlp-quadratic. Both score B approximately 0.048 and the mechanism is the same.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">The Growth-Loss Connection</div>
+    <div class="info">
+      Across every metric, every stream, every depth: faster hidden-state growth per layer means lower loss. The correlation is strong and universally negative. Growth is the mechanism behind low loss, not just a correlate.
+    </div>
+    <div class="info">
+      We measured growth as the slope of ln(metric) versus layer. Seven metrics across three streams. Every single cell in the 21-cell correlation matrix was negative with no exceptions.
+    </div>
+    <table>
+      <thead><tr><th>Metric</th><th class="num">pre_down</th><th class="num">down_proj</th><th class="num">layer_output</th><th class="num">MEAN</th></tr></thead>
+      <tbody>
+        <tr><td><b style="color:#f59e0b">std</b></td><td class="num">−0.900 ★</td><td class="num">−0.931 ★</td><td class="num">−0.876 ★</td><td class="num">−0.902</td></tr>
+        <tr><td><b style="color:#f59e0b">norm</b></td><td class="num">−0.899 ★</td><td class="num">−0.931 ★</td><td class="num">−0.876 ★</td><td class="num">−0.902</td></tr>
+        <tr><td><b style="color:#f59e0b">p90</b></td><td class="num">−0.878 ★</td><td class="num">−0.925 ★</td><td class="num">−0.852 ★</td><td class="num">−0.885</td></tr>
+        <tr><td><b style="color:#f59e0b">p99</b></td><td class="num">−0.865 ★</td><td class="num">−0.928 ★</td><td class="num">−0.889 ★</td><td class="num">−0.894</td></tr>
+        <tr><td><b style="color:#f59e0b">p999</b></td><td class="num">−0.875 ★</td><td class="num">−0.904 ★</td><td class="num">−0.887 ★</td><td class="num">−0.889</td></tr>
+        <tr><td><b style="color:#f59e0b">max_abs</b></td><td class="num">−0.777 ★</td><td class="num">−0.886 ★</td><td class="num">−0.876 ★</td><td class="num">−0.846</td></tr>
+        <tr><td><b style="color:#f59e0b">range</b></td><td class="num">−0.809 ★</td><td class="num">−0.890 ★</td><td class="num">−0.889 ★</td><td class="num">−0.863</td></tr>
+      </tbody>
+    </table>
+    <div class="info">
+      The capping experiment proved causation. When we tightened tanh beta caps, loss always went up. SiTUGLU sits exactly on the trend line.
+    </div>
+    <table>
+      <thead><tr><th>Run</th><th class="num">β cap</th><th class="num">loss @ 30L</th><th class="num">pre_down slope</th></tr></thead>
+      <tbody>
+        <tr><td>SiLU</td><td class="num">none</td><td class="num">2.7270</td><td class="num">0.04985</td></tr>
+        <tr><td>SiTUGLU</td><td class="num">4, 25</td><td class="num">2.7334</td><td class="num">0.04922</td></tr>
+        <tr><td>SiTUGLU-low</td><td class="num">2.5, 4</td><td class="num">2.7411</td><td class="num">0.04828</td></tr>
+      </tbody>
+    </table>
+    <div class="info">
+      Tighter cap means lower growth slope and higher loss follows. Every time.
+    </div>
+    <div class="info">
+      The extremes confirm the rule. glu-silu-30L had the best loss at 2.7267 with slope 0.05420. mlp-sigmoid-30L had the worst loss at 3.3536 with negative slope of -0.00387.
+    </div>
+    <div class="info">
+      The best activations let information accumulate through depth. The worst either vanish the signal or provide no non-linearity to sustain it. Growth equals learning signal. Stop it and the model cannot learn.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">The Exponent as Quality Predictor</div>
+    <div class="info">
+      A more precise measure of growth is the effective exponent. When the block input grows, how much harder does its output grow? Computed as the log-log OLS slope of ln(up_proj.norm) versus ln(pre_down.norm) across layers.
+    </div>
+    <div class="info">
+      The overall exponent correlates with loss at r equals negative 0.834. Higher exponent means lower loss consistently.
+    </div>
+    <table>
+      <thead><tr><th>Variant</th><th class="num">Exponent</th><th class="num">Loss</th></tr></thead>
+      <tbody>
+        <tr><td>mlp-squared_relu</td><td class="num">3.397</td><td class="num">2.865</td></tr>
+        <tr><td>glu-gelu</td><td class="num">3.223</td><td class="num">2.835</td></tr>
+        <tr><td>glu-silu</td><td class="num">3.061</td><td class="num">2.843</td></tr>
+        <tr><td>glu-powlu</td><td class="num">3.015</td><td class="num">2.854</td></tr>
+        <tr><td>glu-situglu</td><td class="num">2.978</td><td class="num">2.852</td></tr>
+        <tr><td>mlp-s10</td><td class="num">2.901</td><td class="num">2.886</td></tr>
+        <tr><td>glu-w1a</td><td class="num">2.802</td><td class="num">2.852</td></tr>
+        <tr><td>glu-relu</td><td class="num">2.585</td><td class="num">2.852</td></tr>
+        <tr><td>glu-waleed</td><td class="num">2.283</td><td class="num">2.819</td></tr>
+        <tr><td>glu-linear</td><td class="num">2.376</td><td class="num">2.814</td></tr>
+        <tr><td>mlp-w1a</td><td class="num">1.770</td><td class="num">2.916</td></tr>
+        <tr><td>glu-tanh</td><td class="num">1.792</td><td class="num">2.830</td></tr>
+        <tr><td>glu-sigmoid</td><td class="num">1.321</td><td class="num">3.058</td></tr>
+        <tr><td>mlp-gelu</td><td class="num">1.067</td><td class="num">3.033</td></tr>
+        <tr><td>mlp-relu</td><td class="num">1.076</td><td class="num">2.980</td></tr>
+        <tr><td>mlp-silu</td><td class="num">1.052</td><td class="num">3.100</td></tr>
+        <tr><td>mlp-linear</td><td class="num">1.011</td><td class="num">3.194</td></tr>
+      </tbody>
+    </table>
+    <div class="info">
+      Reference scale: tanh is about 0.9, linear is about 1.0, w1a is about 1.9, quadratic is about 2.4, s10 is about 3.5. The MLP variants with best loss have exponents above 2.2. mlp-gelu and mlp-relu sit near the bottom with exponents around 1.0.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Kaplan Scaling Exponent B</div>
+    <div class="info">
+      Fitting ln(loss) equals ln(A) minus B times ln(depth) over depths 3, 6, 9, 10, 20, 30. The A versus B plot reveals the trade-off between single-layer quality (A) and depth efficiency (B). Variants with higher growth and higher exponent are more scalable. Scalability is what matters the most.
+    </div>
+    <table>
+      <thead><tr><th>Variant</th><th class="num">B</th><th class="num">A</th><th class="num">R²</th></tr></thead>
+      <tbody>
+        <tr><td>mlp-sigmoid</td><td class="num">0.0519</td><td class="num">4.133</td><td class="num">0.953</td></tr>
+        <tr><td>mlp-relu</td><td class="num">0.0498</td><td class="num">3.553</td><td class="num">0.998</td></tr>
+        <tr><td>mlp-w1a</td><td class="num">0.0497</td><td class="num">3.472</td><td class="num">0.987</td></tr>
+        <tr><td>mlp-s10</td><td class="num">0.0487</td><td class="num">3.439</td><td class="num">0.989</td></tr>
+        <tr><td>glu-tanh</td><td class="num">0.0483</td><td class="num">3.385</td><td class="num">0.983</td></tr>
+        <tr><td>glu-linear</td><td class="num">0.0479</td><td class="num">3.377</td><td class="num">0.981</td></tr>
+        <tr><td>glu-waleed</td><td class="num">0.0479</td><td class="num">3.380</td><td class="num">0.984</td></tr>
+        <tr><td>mlp-quadratic</td><td class="num">0.0477</td><td class="num">3.438</td><td class="num">0.992</td></tr>
+        <tr><td>glu-waleed10-beta10</td><td class="num">0.0476</td><td class="num">3.376</td><td class="num">0.981</td></tr>
+        <tr><td>glu-waleedglu_low</td><td class="num">0.0476</td><td class="num">3.379</td><td class="num">0.981</td></tr>
+        <tr><td>mlp-squared_relu</td><td class="num">0.0466</td><td class="num">3.398</td><td class="num">0.997</td></tr>
+        <tr><td>glu-w1a</td><td class="num">0.0450</td><td class="num">3.394</td><td class="num">0.990</td></tr>
+        <tr><td>glu-relu</td><td class="num">0.0448</td><td class="num">3.374</td><td class="num">0.989</td></tr>
+        <tr><td>glu-powlu</td><td class="num">0.0440</td><td class="num">3.377</td><td class="num">0.985</td></tr>
+        <tr><td>glu-situglu_low</td><td class="num">0.0433</td><td class="num">3.363</td><td class="num">0.979</td></tr>
+        <tr><td>glu-gelu</td><td class="num">0.0431</td><td class="num">3.350</td><td class="num">0.980</td></tr>
+        <tr><td>glu-situglu</td><td class="num">0.0429</td><td class="num">3.358</td><td class="num">0.982</td></tr>
+        <tr><td>glu-silu</td><td class="num">0.0426</td><td class="num">3.354</td><td class="num">0.985</td></tr>
+        <tr><td>glu-silu-waleed10-beta10</td><td class="num">0.0424</td><td class="num">3.353</td><td class="num">0.982</td></tr>
+        <tr><td>mlp-gelu</td><td class="num">0.0389</td><td class="num">3.504</td><td class="num">0.988</td></tr>
+        <tr><td>mlp-waleed10-beta10</td><td class="num">0.0383</td><td class="num">3.681</td><td class="num">0.981</td></tr>
+        <tr><td>mlp-linear</td><td class="num">0.0382</td><td class="num">3.678</td><td class="num">0.994</td></tr>
+        <tr><td>mlp-tanh</td><td class="num">0.0382</td><td class="num">3.677</td><td class="num">0.993</td></tr>
+        <tr><td>mlp-silu</td><td class="num">0.0379</td><td class="num">3.567</td><td class="num">0.994</td></tr>
+        <tr><td>mlp-silu-waleed10-beta10</td><td class="num">0.0375</td><td class="num">3.569</td><td class="num">0.995</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <div class="section-title">The Harsh Version: Survival Testing</div>
+    <div class="info">
+      Normal scaling used warmup and low LR. The harsh version used high LR with no warmup. This is a survival test. Which variants keep loss decreasing as conditions get harder? Depths were 9L, 21L, 46L. Only GLUs survived.
+    </div>
+    <div class="info">
+      The one MLP that survived was mlp-s10. This shows that quadratic growth helps provide stability under harsh training.
+    </div>
+    <table>
+      <thead><tr><th>Variant</th><th class="num">B (Harsh)</th></tr></thead>
+      <tbody>
+        <tr><td>glu-silu</td><td class="num">0.0607</td></tr>
+        <tr><td>glu-gelu</td><td class="num">0.0569</td></tr>
+        <tr><td>glu-linear</td><td class="num">0.0564</td></tr>
+        <tr><td>glu-relu</td><td class="num">0.0535</td></tr>
+        <tr><td>mlp-s10</td><td class="num">0.0532</td></tr>
+        <tr><td>glu-tanh</td><td class="num">0.0526</td></tr>
+        <tr><td>glu-w1a</td><td class="num">0.0524</td></tr>
+        <tr><td>mlp-relu</td><td class="num">-0.0078</td></tr>
+        <tr><td>mlp-w1a</td><td class="num">-0.0206</td></tr>
+        <tr><td>mlp-linear</td><td class="num">-0.0424</td></tr>
+        <tr><td>mlp-tanh</td><td class="num">-0.0578</td></tr>
+        <tr><td>glu-sigmoid</td><td class="num">-0.0761</td></tr>
+        <tr><td>mlp-silu</td><td class="num">-0.1304</td></tr>
+      </tbody>
+    </table>
+    <div class="info">
+      Negative B means depth actively hurts. mlp-silu collapsed under harsh conditions. GLUs with proper gating held on.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Growth Curve Fingerprint</div>
+    <div class="info">
+      Pearson r between pre_down.norm curves across 30 layers. glu-tanh approximately equals glu-linear with r equals 0.998. At low activation values, tanh behaves like a near-linear GLU in practice.
+    </div>
+    <div class="info">
+      glu-silu versus glu-linear has r equals 0.949. glu-tanh versus glu-silu has r equals 0.955.
+    </div>
+    <table>
+      <thead><tr><th>MLP variant</th><th class="num">r vs glu-silu</th></tr></thead>
+      <tbody>
+        <tr><td>mlp-gelu</td><td class="num">0.960</td></tr>
+        <tr><td>mlp-silu</td><td class="num">0.954</td></tr>
+        <tr><td>mlp-squared_relu</td><td class="num">0.895</td></tr>
+        <tr><td>mlp-s10</td><td class="num">0.903</td></tr>
+        <tr><td>mlp-linear</td><td class="num">0.214</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <div class="section-title">SNR Norm vs RMS Norm</div>
+    <div class="info">
+      Gradient magnitude alone does not tell the whole story. RMS norm measures gradient magnitude scale but cannot distinguish coherent signal from conflicting noise. SNR norm measures directional coherence of gradient history. High SNR means clean gradient signal.
+    </div>
+    <div class="info">
+      The correlation between exponent and SNR norm at 20L was positive 0.783. SNR norm versus final loss was negative 0.834. RMS norm versus loss was only positive 0.416. High RMS does not reliably indicate good gradients. High SNR does.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Why 2 Datasets?</div>
+    <div class="info">
+      TinyStories is synthetic and controlled. FineWeb Edu is real educational web text. Purpose is to verify findings are not dataset-specific and confirm activation rankings generalize across different data distributions.
+    </div>
+    <div class="info">
+      Spearman rank correlations were 0.95 to 0.98. The relative ordering of activation functions is not dataset-specific.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">The 100L Override Experiment</div>
+    <div class="info">
+      After harsh B measurements, 100L variants were run with a gradient override. Everything except gate_proj, up_proj, down_proj was frozen. The optimizer was rebuilt over only those three matrices.
+    </div>
+    <div class="info">
+      A backward hook replaced the upstream loss gradient with a constant. The override value was negative 10. The net effect was forcing down_proj weights to grow. Purpose was to probe what happens when w is pushed up artificially. Who survives, who diverges.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">The Gradient Skeleton</div>
+    <div class="info">
+      To understand why some designs survive and others diverge, we derived the gradient structure for each GLU variant. The question was simple: where does the down-projection weight w get its gradient, and does anything in that gradient shrink when w grows?
+    </div>
+    <div class="info">
+      Gate equals a times x. Up equals b times x. w is the down_proj weight. h is the Hadamard product. y equals w times h.
+    </div>
+    <div class="code-example">
+      <div class="label">General chain rule</div>
+      <div class="response">
+dy/dw = phi'(s) * h           (1)
+dy/db = phi'(s) * w * f(ax) * q'(bx) * x   (2)
+dy/da = phi'(s) * w * q(bx) * f'(ax) * x   (3)
+      </div>
+    </div>
+    <div class="info">
+      The critical insight is that every variant has dy/dw equals h. It is bounded, w-independent, and always safe. But every method except Waleed10 has dy/db and dy/da carrying a bare, unguarded w. Waleed10 is the only one where w is accompanied by a sech squared term that depends on w and actively shrinks as w grows. This is a self-brake.
+    </div>
+    <table>
+      <thead><tr><th>Variant</th><th class="num">dy/dw</th><th class="num">dy/db</th><th class="num">dy/da</th></tr></thead>
+      <tbody>
+        <tr><td>Bilinear</td><td class="num">h</td><td class="num">w*(ax)*x</td><td class="num">w*(bx)*x</td></tr>
+        <tr><td>WaleedGLU</td><td class="num">G*U</td><td class="num">w*G*x*sech²(bx/b1)</td><td class="num">w*U*x*sech²(ax/b1)</td></tr>
+        <tr><td>SiTUGLU</td><td class="num">G*U</td><td class="num">w*G*x*sech²(bx/b2)</td><td class="num">w*U*x*[...]</td></tr>
+        <tr><td>SwiGLU</td><td class="num">silu(ax)*(bx)</td><td class="num">w*x*silu(ax)</td><td class="num">w*b*x²*silu'(ax)</td></tr>
+        <tr><td>Waleed10</td><td class="num">sech²(raw/b)*h</td><td class="num">sech²(raw/b)*w*(ax)*x</td><td class="num">sech²(raw/b)*w*(bx)*x</td></tr>
+        <tr><td>PowLU</td><td class="num">(bx)*f(ax)</td><td class="num">w*x*f(ax)</td><td class="num">w*b*x²*f'(ax)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <div class="section-title">The Problem: GLU-SiLU Quadratic Amplification</div>
+    <div class="info">
+      GLU-SiLU is defined by silu of z equals z times sigmoid of z. glu-silu of x equals SiLU of x times W tensor product x times V.
+    </div>
+    <div class="info">
+      For x large and positive, sigmoid of ax approaches 1, so silu of ax approximately equals a times x. The Hadamard product reduces to approximately a times b times x squared. The output y approximately equals w times a times b times x squared.
+    </div>
+    <div class="info">
+      For large inputs, GLU-SiLU behaves as a quadratic function of x. This has three consequences. First, the output range is enlarged producing activation outliers. Second, the effect compounds across depth since each layer outliers feed the next layer inputs. Third, in low-precision formats, the enlarged dynamic range increases overflow probability. This manifests as loss spikes and in worst case training collapse.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">PowLU: Bounding the Gate Branch</div>
+    <div class="info">
+      PowLU replaces the SiLU gate with a rational-power function that stops growing as x approaches infinity. The gate derivative plateaus. This is a genuine improvement over GLU-SiLU.
+    </div>
+    <div class="code-example">
+      <div class="label">PowLU gate function (x > 0)</div>
+      <div class="response">f(x) = x^(1 + m/(sqrt(x)+1)) * sigma(x)</div>
+    </div>
+    <div class="info">
+      As x approaches infinity, the derivative approaches a bounded value. But the up branch is still linear, so the Hadamard product remains unbounded. And w appears as a bare multiplier in both dy/db and dy/da. PowLU improves the gate branch but leaves the up branch and the down-projection weight unconstrained.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">SiTU-GLU: Bounding Both Branches</div>
+    <div class="info">
+      SiTU-GLU applies bounded soft-capping to both branches before multiplication. Since absolute value of tanh is less than 1 and absolute value of sigma is less than 1 everywhere, the Hadamard product h is bounded by beta1 times beta2. This is provably bounded and independent of input magnitude. This is strictly stronger than PowLU.
+    </div>
+    <div class="code-example">
+      <div class="label">SiTU-GLU</div>
+      <div class="response">
+gate = beta1 * tanh(gate/beta1) * sigma(gate)
+up    = beta2 * tanh(up/beta2)
+      </div>
+    </div>
+    <div class="info">
+      <span class="emphasis">Observation:</span> Boundedness of dy/dw is not the same as self-limitation. A bounded, non-vanishing gradient applied repeatedly under standard optimizer dynamics still permits monotone drift in w. Nothing in dy/dw depends on w itself. There is no mechanism by which growth in w reduces the gradient computed on it. Boundedness and self-limitation are distinct properties. SiTU-GLU provides only the former for w.
+    </div>
+    <div class="info">
+      <span class="emphasis">Observation:</span> Bare w propagation. Expressions for dy/db and dy/da contain w as an unmodified multiplicative factor. If w has drifted upward, the gradients reaching a and b scale directly with it. The compensating terms approach zero only once bx and ax are already large. Early in this dynamic, the bare w factor dominates and pushes a and b upward largely unopposed.
+    </div>
+    <div class="info">
+      <span class="emphasis">Corollary:</span> SiTU-GLU bounds h completely but leaves dy/dw without a term that shrinks as w grows. It leaves w as a bare multiplier in the gradients of a and b. Full branch boundedness and self-limitation of the down-projection weight are independent properties. SiTU-GLU establishes the first without establishing the second.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Theorem: The Unguarded Down-Projection Weight</div>
+    <div class="info">
+      Collecting the results above:
+    </div>
+    <div class="code-example">
+      <div class="label">Theorem 5.1</div>
+      <div class="response">
+In any GLU block with phi = identity, dy/dw = h contains no factor
+that decreases as w increases. dy/db and dy/da contain w as an
+unmodified multiplicative factor. This holds independently of f and q.
+      </div>
+    </div>
+    <div class="info">
+      Proof is immediate. With phi equals identity, phi prime of s equals 1 everywhere. Equation (1) reduces to dy/dw equals h with no w dependence. Equations (2) and (3) each retain w unmodified. Two cases follow.
+    </div>
+    <div class="info">
+      Case h unbounded: dy/dw grows with h. Growth in w inflates a and b via bare-w terms. Growth in a and b inflates h. Growth in h inflates dy/dw. Closed feedback loop.
+    </div>
+    <div class="info">
+      Case h bounded: the loop cannot close through h but w still drifts. Nothing in equation (1) depends on w. And w transmits to a and b through the bare-w factor in equations (2) and (3).
+    </div>
+    <div class="info">
+      In both cases, the root cause is the same. Phi equals identity places no dependence on w anywhere in the output nonlinearity. That is what makes w structurally unguarded.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Waleed10: The Fix</div>
+    <div class="info">
+      Theorem 5.1 identifies the output nonlinearity phi as the point of intervention. w can only acquire a self-limiting gradient term if phi is applied after the down-projection, so s equals w times h appears inside phi.
+    </div>
+    <div class="code-example">
+      <div class="label">Waleed10 definition</div>
+      <div class="response">
+f(z) = z,  q(z) = z,  phi(s) = beta_cap * tanh(s / beta_cap)
+h = (ax)(bx),  s = w*h
+
+dy/dw = sech²(s/beta_cap) * (ax)(bx)     (12)
+dy/db = sech²(s/beta_cap) * w*(ax)*x     (13)
+dy/da = sech²(s/beta_cap) * w*(bx)*x     (14)
+      </div>
+    </div>
+    <div class="info">
+      <span class="emphasis">Proposition:</span> All three gradients share the common factor sech squared of s over beta cap. Since s equals w times h, if w increases while h does not decrease correspondingly, absolute value of s increases and sech squared approaches 0. Unlike the previous setting, this factor depends explicitly on w and its magnitude decreases as w magnitude increases. This satisfies the property that SiTU-GLU and PowLU lack. There is now a term in dy/dw itself that shrinks as w grows.
+    </div>
+    <div class="info">
+      <span class="emphasis">Waleed10-SiLU:</span> combining both mechanisms gives the branch-level terms sech squared bounding the forward signal h, exactly as in SiTU-GLU. The output-level term sech squared specifically guards w. Neither term subsumes the other. They are independent properties.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Summary Comparison</div>
+    <table>
+      <thead><tr><th>Design</th><th>Gate f</th><th>Up q</th><th>Output phi</th><th>h bounded</th><th>w self-limiting</th></tr></thead>
+      <tbody>
+        <tr><td>Bilinear</td><td>identity</td><td>identity</td><td>identity</td><td>No</td><td>No</td></tr>
+        <tr><td>GLU-SiLU</td><td>silu</td><td>identity</td><td>identity</td><td>No</td><td>No</td></tr>
+        <tr><td>PowLU</td><td>piecewise power</td><td>identity</td><td>identity</td><td>No</td><td>No</td></tr>
+        <tr><td>SiTU-GLU</td><td>b1*tanh/sigma</td><td>b2*tanh</td><td>identity</td><td>Yes</td><td>No</td></tr>
+        <tr><td>Waleed10</td><td>identity</td><td>identity</td><td>b_cap*tanh</td><td>No</td><td>Yes</td></tr>
+        <tr><td>Waleed10-SiLU</td><td>b1*tanh/sigma</td><td>b2*tanh</td><td>b_cap*tanh</td><td>Yes</td><td>Yes</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Divergence Results: Normalized Activation Growth</div>
+    <div class="info">
+      Source: divergence_act.html. Mean over all 100 layers. Base: glu-silu-waleed10 beta=10 equals 1 times.
+    </div>
+    <div id="plot-div-act" style="height:500px;background:#0d0d0d;border-radius:8px;margin:16px 0"></div>
+    <div class="info">
+      glu-silu-waleed10 shows near-perfect stability. Every other variant shows significant growth. SiTU-GLU variants reduce growth substantially but down_proj growth remains the largest column.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Divergence Results: Normalized Gradient Growth</div>
+    <div class="info">
+      Source: divergence_grads.html. Mean over all 100 layers. Base: glu-silu-waleed10 beta=10 equals 1 times.
+    </div>
+    <div id="plot-div-grads" style="height:500px;background:#0d0d0d;border-radius:8px;margin:16px 0"></div>
+    <div class="info">
+      Gradient growth tells the same story. Unguarded variants show massive divergence. Waleed10 self-brakes. At beta=0.5, training diverged. The cap was too tight for that configuration.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">GLU-Specific Activations</div>
+    <div class="info">
+      Beyond standard activations, there are GLU-specific activations with beta clamping.
+    </div>
+    <table>
+      <thead><tr><th>Activation</th><th>Formula</th></tr></thead>
+      <tbody>
+        <tr><td>situglu</td><td class="num">gate = 4*tanh(gate/4)*sigmoid(gate), up = 25*tanh(up/25)</td></tr>
+        <tr><td>situglu_low</td><td class="num">gate = 2.5*tanh(gate/2.5)*sigmoid(gate), up = 4*tanh(up/4)</td></tr>
+        <tr><td>waleed</td><td class="num">gate = 4*tanh(gate/4), up = 25*tanh(up/25)</td></tr>
+        <tr><td>waleedglu_low</td><td class="num">gate = 2.5*tanh(gate/2.5), up = 4*tanh(up/4)</td></tr>
+        <tr><td>waleed10</td><td class="num">After down_proj: 10*tanh(output/10)</td></tr>
+        <tr><td>silu-waleed10</td><td class="num">silu activation + waleed10 clamping</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Key Takeaways</div>
+    <div class="info">
+      1. <span class="emphasis">Quadratic growth is essential.</span> The x squared factor is what separates good activations from bad. GLU wins over MLP because it naturally produces this x squared term through two independent branches.
+    </div>
+    <div class="info">
+      2. <span class="emphasis">Growth is the mechanism.</span> Hidden-state growth is not just correlated with low loss. It causes it. Stop growth and loss rises.
+    </div>
+    <div class="info">
+      3. <span class="emphasis">Branch bounding is not enough.</span> SiTU-GLU bounds both branches completely. But the down-projection weight remains unguarded. It drifts because nothing in dy/dw depends on w.
+    </div>
+    <div class="info">
+      4. <span class="emphasis">Waleed10 fixes it.</span> By placing the tanh cap after the down-projection, all three gradients acquire a sech squared term that shrinks as w grows. Self-limitation is achieved.
+    </div>
+    <div class="info">
+      5. <span class="emphasis">Beta must be tuned.</span> Beta=10 works well. Beta=4 suppresses too much. Beta=0.5 causes divergence. The brake needs to be tight enough to work but loose enough to allow learning.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Why Specific MLPs Work — The Quadratic Gating Hypothesis</div>
+    <div class="info">
+      <span class="highlight">mlp-w1a — x·tanh(x): quadratic at low values</span>
+    </div>
+    <div class="info">
+      mlp-w1a = x · tanh(x)
+    </div>
+    <div class="info">
+      At low x: tanh(x) ≈ x, so w1a ≈ x · x = x² (quadratic self-gating). At high x: tanh(x) → 1, so w1a ≈ x (linear pass-through). This dual behavior gives it an exponent between 1 and 2.
+    </div>
+    <div class="info">
+      <span class="highlight">mlp-s10 — single-projection approximation of glu-silu</span>
+    </div>
+    <div class="info">
+      glu-silu uses two separate matrices W and V: glu-silu = (X·V) ⊗ SiLU(X·W) = SiLU(X·W) ⊗ SiLU(X·V)
+    </div>
+    <div class="info">
+      If W = V (forcing one matrix), the Hadamard product becomes self-multiplication. SiLU(x) = x · sigmoid(x). When W = V: f(x) = SiLU(x) ⊗ SiLU(x) = x · sigmoid(x) · x · sigmoid(x) = x² · sigmoid(x) · sigmoid(x) ≈ x² · sigmoid(x) ← this is mlp-s10.
+    </div>
+    <table>
+      <thead><tr><th>Variant</th><th class="num">Formula</th><th class="num">10L Loss</th><th class="num">30L Loss</th><th class="num">B</th><th class="num">A</th></tr></thead>
+      <tbody>
+        <tr><td><b>mlp-s10</b></td><td class="num">x²·sigmoid(x)</td><td class="num">3.068</td><td class="num">2.933</td><td class="num">0.0487</td><td class="num">3.439</td></tr>
+        <tr><td>mlp-gelu</td><td class="num">gelu(x)</td><td class="num">3.207</td><td class="num">3.079</td><td class="num">0.0389</td><td class="num">3.504</td></tr>
+        <tr><td>mlp-relu</td><td class="num">max(0,x)</td><td class="num">3.160</td><td class="num">2.999</td><td class="num">0.0498</td><td class="num">3.553</td></tr>
+      </tbody>
+    </table>
+    <div class="info">
+      mlp-s10 outperforms both mlp-gelu and mlp-relu, approaching glu-silu in quality, despite using only one matrix.
+    </div>
+    <div class="info">
+      <span class="highlight">Why mlp-silu fails but glu-silu succeeds</span>
+    </div>
+    <table>
+      <thead><tr><th>Variant</th><th class="num">Formula</th><th class="num">10L Loss</th><th class="num">30L Loss</th><th class="num">B</th><th class="num">A</th></tr></thead>
+      <tbody>
+        <tr><td><b>mlp-silu</b></td><td class="num">x·sigmoid(x)</td><td class="num">3.269</td><td class="num">3.145</td><td class="num">0.0379</td><td class="num">3.567</td></tr>
+        <tr><td><b>glu-silu</b></td><td class="num">x²·sigmoid(x·W)·sigmoid(x·V)</td><td class="num">3.030</td><td class="num">2.916</td><td class="num">0.0426</td><td class="num">3.354</td></tr>
+      </tbody>
+    </table>
+    <div class="info">
+      The critical difference: mlp-silu uses x·sigmoid(x) — linear in x. glu-silu uses x²·sigmoid(x·W)·sigmoid(x·V) — quadratic in x with two independent sigmoid gates. The extra x factor in glu-silu gives it faster growth (higher exponent).
+    </div>
+    <div class="info">
+      <span class="highlight">mlp-squared_relu — pure quadratic growth for positive values</span>
+    </div>
+    <div class="info">
+      mlp-squared_relu = where(x > 0, x², 0). Squares positive values, zeroes negatives. Pure quadratic self-gating.
+    </div>
+    <div class="info">
+      10L loss: <b>3.047</b>, 30L loss: <b>2.907</b>, B=0.0466, A=3.398. Second-best MLP after mlp-s10 at 30L.
+    </div>
+    <div class="info">
+      <span class="highlight">glu-linear = bilinear — equivalent to mlp-quadratic</span>
+    </div>
+    <div class="info">
+      glu-linear has no activation on either branch: glu-linear = (X·W) ⊗ (X·V). If W = V: glu-linear reduces to x ⊗ x = x² — exactly mlp-quadratic.
+    </div>
+    <table>
+      <thead><tr><th>Variant</th><th class="num">10L Loss</th><th class="num">30L Loss</th><th class="num">B</th><th class="num">A</th></tr></thead>
+      <tbody>
+        <tr><td><b>glu-linear</b></td><td class="num">2.998</td><td class="num">2.888</td><td class="num">0.0479</td><td class="num">3.377</td></tr>
+        <tr><td><b>mlp-quadratic</b></td><td class="num">3.076</td><td class="num">2.936</td><td class="num">0.0477</td><td class="num">3.438</td></tr>
+      </tbody>
+    </table>
+    <div class="info">
+      glu-linear (bilinear with two matrices) and mlp-quadratic (single matrix x²) have nearly identical B — confirming that quadratic self-multiplication is the dominant mechanism.
+    </div>
+    <div class="info">
+      <span class="highlight">glu-tanh ≈ glu-linear</span>
+    </div>
+    <div class="info">
+      At low values: tanh(x) ≈ x, so glu-tanh ≈ glu-linear ≈ x².
+    </div>
+    <div class="info">
+      glu-tanh: 10L=3.009, 30L=2.892, B=0.0483. glu-linear: 10L=2.998, 30L=2.888, B=0.0479. Both give excellent performance, confirming that at low activation scales the bilinear/tanh forms reduce to the same quadratic growth pathway.
+    </div>
+    <div class="info">
+      <span class="emphasis">The common thread: x²-level growth (quadratic self-gating) is what makes these variants work.</span>
+    </div>
+  </div>
+
+
+</div>
+
+<script>
+const divActData = [
+  {run:'LM-glu-gelu', gate_proj:1.13, up_proj:1.21, down_proj:2.92, attn:12.70, mlp:12.69},
+  {run:'LM-glu-linear', gate_proj:1.85, up_proj:1.63, down_proj:2.96, attn:14.59, mlp:14.58},
+  {run:'LM-glu-powlu', gate_proj:1.30, up_proj:1.48, down_proj:3.00, attn:10.39, mlp:10.37},
+  {run:'LM-glu-relu', gate_proj:1.03, up_proj:1.14, down_proj:3.35, attn:18.22, mlp:18.21},
+  {run:'LM-glu-sigmoid', gate_proj:0.46, up_proj:2.84, down_proj:1.06, attn:3.67, mlp:3.71},
+  {run:'LM-glu-silu', gate_proj:1.35, up_proj:1.33, down_proj:3.60, attn:14.48, mlp:14.46},
+  {run:'glu-silu-waleed10 β=10', gate_proj:1.00, up_proj:1.00, down_proj:1.00, attn:1.00, mlp:1.00},
+  {run:'glu-silu-waleed10 β=4', gate_proj:0.83, up_proj:0.82, down_proj:0.46, attn:0.44, mlp:0.44},
+  {run:'glu-situglu', gate_proj:1.29, up_proj:1.50, down_proj:2.16, attn:8.13, mlp:8.13},
+  {run:'glu-situglu_low', gate_proj:1.29, up_proj:1.58, down_proj:1.10, attn:4.19, mlp:4.19},
+  {run:'glu-waleed', gate_proj:1.89, up_proj:1.89, down_proj:1.98, attn:9.09, mlp:9.09},
+  {run:'glu-waleed10 β=10', gate_proj:1.20, up_proj:1.05, down_proj:0.53, attn:0.56, mlp:0.56},
+  {run:'glu-waleed10 β=4', gate_proj:0.91, up_proj:0.80, down_proj:0.22, attn:0.23, mlp:0.23},
+  {run:'glu-waleedglu_low', gate_proj:1.89, up_proj:1.88, down_proj:1.06, attn:4.64, mlp:4.64},
+];
+
+const divGradsData = [
+  {run:'LM-glu-gelu', gate:198989, up:178448, down:257401},
+  {run:'LM-glu-linear', gate:126548, up:125268, down:230860},
+  {run:'LM-glu-powlu', gate:76942, up:149387, down:198884},
+  {run:'LM-glu-relu', gate:259037, up:162192, down:419055},
+  {run:'LM-glu-sigmoid', gate:40461, up:8367, down:26838},
+  {run:'LM-glu-silu', gate:204577, up:187432, down:274425},
+  {run:'glu-silu-waleed10 β=10', gate:1, up:1, down:1},
+  {run:'glu-silu-waleed10 β=4', gate:0.04, up:0.04, down:0.04},
+  {run:'glu-situglu', gate:51780, up:94427, down:144235},
+  {run:'glu-situglu_low', gate:15237, up:21521, down:64693},
+  {run:'glu-waleed', gate:32102, up:68029, down:127061},
+  {run:'glu-waleed10 β=10', gate:0.60, up:0.61, down:1.11},
+  {run:'glu-waleed10 β=4', gate:0.01, up:0.01, down:0.01},
+  {run:'glu-waleedglu_low', gate:10351, up:16665, down:59783},
+];
+
+function drawDivergencePlots() {
+  const tracesAct = [
+    {x: divActData.map(d => d.gate_proj), y: divActData.map(d => d.run), name:'gate_proj', type:'bar', orientation:'h', marker:{color:'#e5e5e5'}},
+    {x: divActData.map(d => d.up_proj), y: divActData.map(d => d.run), name:'up_proj', type:'bar', orientation:'h', marker:{color:'#60a5fa'}},
+    {x: divActData.map(d => d.down_proj), y: divActData.map(d => d.run), name:'down_proj', type:'bar', orientation:'h', marker:{color:'#f59e0b'}},
+  ];
+  Plotly.newPlot('plot-div-act', tracesAct, {
+    paper_bgcolor:'#000000', plot_bgcolor:'#0d0d0d',
+    font:{color:'#e5e5e5', size:11},
+    xaxis:{title:'Normalized Growth (β=10 = 1x)', type:'log', gridcolor:'#262626'},
+    yaxis:{title:'', autorange:'reversed'},
+    margin:{l:180, r:50, t:20, b:50},
+    barmode:'group',
+    showlegend:true,
+    legend:{font:{color:'#8b8b8b', size:10}}
+  }, {responsive:true});
+
+  const tracesGrads = [
+    {x: divGradsData.map(d => d.gate), y: divGradsData.map(d => d.run), name:'gate_proj', type:'bar', orientation:'h', marker:{color:'#e5e5e5'}},
+    {x: divGradsData.map(d => d.up), y: divGradsData.map(d => d.run), name:'up_proj', type:'bar', orientation:'h', marker:{color:'#60a5fa'}},
+    {x: divGradsData.map(d => d.down), y: divGradsData.map(d => d.run), name:'down_proj', type:'bar', orientation:'h', marker:{color:'#f59e0b'}},
+  ];
+  Plotly.newPlot('plot-div-grads', tracesGrads, {
+    paper_bgcolor:'#000000', plot_bgcolor:'#0d0d0d',
+    font:{color:'#e5e5e5', size:11},
+    xaxis:{title:'Normalized Growth (β=10 = 1x)', type:'log', gridcolor:'#262626'},
+    yaxis:{title:'', autorange:'reversed'},
+    margin:{l:180, r:50, t:20, b:50},
+    barmode:'group',
+    showlegend:true,
+    legend:{font:{color:'#8b8b8b', size:10}}
+  }, {responsive:true});
+}
+
+function waitForPlotly(callback, attempts) {
+  attempts = attempts || 0;
+  if (typeof Plotly !== 'undefined' && Plotly.newPlot) {
+    callback();
+  } else if (attempts < 50) {
+    setTimeout(function(){ waitForPlotly(callback, attempts + 1); }, 100);
+  }
+}
+
+waitForPlotly(drawDivergencePlots);
+</script>
+
+</body>
+</html>
