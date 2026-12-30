@@ -1,6 +1,7 @@
 ---
 layout: none
 title: "TrumpLM —Making an AI model speak like Donald Trump"
+description: "Making an AI model speak like Donald Trump."
 permalink: /blog/trumplm.html
 ---
 <!DOCTYPE html>
@@ -11,29 +12,28 @@ permalink: /blog/trumplm.html
 <title>TrumpLM — Speaking Like Trump</title>
 <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
 <style>
-html,body{background:#0a0e0a!important}body{background:#0a0e0a!important;color:#62ff94!important;font-family:Consolas,'Courier New',monospace!important}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:#0a0e0a;color:#62ff94}
-.header{background:linear-gradient(135deg,#0e130d,#141c12);padding:24px 32px;border-bottom:1px solid #1e2a1b}
-.header h1{font-size:22px;color:#62ff94;margin-bottom:4px}
-.header p{font-size:13px;color:#8ca391}
-.box{background:#0e130d;border:1px solid #1e2a1b;border-radius:8px;padding:16px;margin-bottom:16px}
-.section-title{font-size:16px;color:#62ff94;margin-bottom:12px;font-weight:600}
-.info{font-size:13px;color:#8ca391;margin-bottom:8px;line-height:1.6}
-.code-example{background:#0e130d;border:1px solid #1e2a1b;border-radius:6px;padding:12px;margin:8px 0;font-size:12px;color:#bfe9c9;overflow-x:auto}
-.code-example .label{font-size:10px;color:#8ca391;text-transform:uppercase;margin-bottom:4px}
-.code-example .response{color:#ffa83d}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#ffffff;color:#1f2937}
+.header{background:linear-gradient(135deg,#f7f8fa,#f0f2f5);padding:24px 32px;border-bottom:1px solid #e5e7eb}
+.header h1{font-size:22px;color:#1f2937;margin-bottom:4px}
+.header p{font-size:13px;color:#6b7280}
+.box{background:#f7f8fa;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:16px}
+.section-title{font-size:16px;color:#1f2937;margin-bottom:12px;font-weight:600}
+.info{font-size:13px;color:#6b7280;margin-bottom:8px;line-height:1.6}
+.code-example{background:#f7f8fa;border:1px solid #e5e7eb;border-radius:6px;padding:12px;margin:8px 0;font-size:12px;color:#374151;overflow-x:auto}
+.code-example .label{font-size:10px;color:#6b7280;text-transform:uppercase;margin-bottom:4px}
+.code-example .response{color:#b45309}
 table{width:100%;border-collapse:collapse;font-size:12px}
-th,td{padding:8px 12px;text-align:left;border-bottom:1px solid #1e2a1b}
-th{color:#8ca391;font-weight:500;text-transform:uppercase;font-size:11px}
-td{color:#62ff94}
-tr:hover td{background:#141c12}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid #e5e7eb}
+th{color:#6b7280;font-weight:500;text-transform:uppercase;font-size:11px}
+td{color:#1f2937}
+tr:hover td{background:#f0f2f5}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.highlight{color:#ffa83d;font-weight:600}
-.emphasis{color:#2eff6a;font-weight:600}
+.highlight{color:#b45309;font-weight:600}
+.emphasis{color:#2563eb;font-weight:600}
 .model-selector{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.model-btn{padding:6px 12px;border:1px solid #1e2a1b;border-radius:6px;background:#0a0e0a;color:#8ca391;cursor:pointer;font-size:11px}
-.model-btn.active{border-color:#62ff94;color:#62ff94}
+.model-btn{padding:6px 12px;border:1px solid #e5e7eb;border-radius:6px;background:#ffffff;color:#6b7280;cursor:pointer;font-size:11px}
+.model-btn.active{border-color:#1f2937;color:#1f2937}
 .model-btn.disabled{opacity:0.3;text-decoration:line-through}
 </style>
 </head>
@@ -276,10 +276,10 @@ tr:hover td{background:#141c12}
     <div class="section-title">References</div>
     <div class="info" style="line-height:1.8">
       [1] Liquid AI. "LFM2.5-230M: Built to Run Anywhere." Liquid AI Blog, 2026.<br>
-      <span style="color:#8ca391">www.liquid.ai/blog/lfm2-5-230m</span><br><br>
+      <span style="color:#6b7280">www.liquid.ai/blog/lfm2-5-230m</span><br><br>
       [2] Liquid AI. "LFM2 Technical Report." arXiv:2511.23404, 2025.<br><br>
       [3] Hayes, Bradley. "DeepDrumpf." MIT CSAIL, 2016.<br>
-      <span style="color:#8ca391">www.csail.mit.edu/news/postdoc-develops-twitterbot-uses-ai-sound-donald-trump</span><br><br>
+      <span style="color:#6b7280">www.csail.mit.edu/news/postdoc-develops-twitterbot-uses-ai-sound-donald-trump</span><br><br>
       [4] Brown, Tom B. et al. "Language Models are Few-Shot Learners." arXiv:2005.14165, 2020.<br><br>
       [5] Jiang, Hang et al. "PersonaLLM: Investigating the Ability of Large Language Models to Express Personality Traits." Findings of ACL: NAACL 2024, 2024.<br><br>
       [6] Hu, Edward J. et al. "LoRA: Low-Rank Adaptation of Large Language Models." arXiv:2106.09685, 2021.
@@ -310,42 +310,42 @@ const shortRaw = {"base":0.00,"base_prompted":0.08,"base_prompted_system":0.12,"
 
 // Plots
 Plotly.newPlot('blindTestPlot', [
-  {x: ['Base Model'], y: [0], type: 'bar', marker:{color:'#ffa83d'}, text:['0'], textposition:'outside'},
-  {x: ['TrumpLM'], y: [42], type: 'bar', marker:{color:'#62ff94'}, text:['42'], textposition:'outside'}
-], {paper_bgcolor:'#0a0e0a',plot_bgcolor:'#0e130d',font:{color:'#62ff94',size:11},
+  {x: ['Base Model'], y: [0], type: 'bar', marker:{color:'#b45309'}, text:['0'], textposition:'outside'},
+  {x: ['TrumpLM'], y: [42], type: 'bar', marker:{color:'#1f2937'}, text:['42'], textposition:'outside'}
+], {paper_bgcolor:'#ffffff',plot_bgcolor:'#f7f8fa',font:{color:'#1f2937',size:11},
   margin:{l:60,r:20,t:50,b:40},yaxis:{title:'Trump-Eval Score',range:[0,50]},showlegend:false},{responsive:true});
 
 Plotly.newPlot('epochPlot', [
   {x: ['CPT E1','CPT E2','CPT E3','CPT+SFT E1','CPT+SFT E2','TrumpLM'], y: [3,5,5,30,37,42],
-   type: 'bar', marker:{color:['#ffa83d','#ffa83d','#ffa83d','#62ff94','#62ff94','#2eff6a']},
+   type: 'bar', marker:{color:['#b45309','#b45309','#b45309','#1f2937','#1f2937','#2563eb']},
     text:['3','5','5','30','37','42'], textposition:'outside'}
-], {paper_bgcolor:'#0a0e0a',plot_bgcolor:'#0e130d',font:{color:'#62ff94',size:11},
+], {paper_bgcolor:'#ffffff',plot_bgcolor:'#f7f8fa',font:{color:'#1f2937',size:11},
   margin:{l:60,r:20,t:50,b:40},yaxis:{title:'Trump-Eval Score',range:[0,50]},showlegend:false},{responsive:true});
 
 Plotly.newPlot('sftOnlyPlot', [
-  {x: ['Base Model'], y: [0], type: 'bar', marker:{color:'#ffa83d'}, text:['0'], textposition:'outside'},
-  {x: ['SFT Only'], y: [28], type: 'bar', marker:{color:'#30b3ff'}, text:['28'], textposition:'outside'},
-  {x: ['TrumpLM'], y: [42], type: 'bar', marker:{color:'#62ff94'}, text:['42'], textposition:'outside'}
-], {paper_bgcolor:'#0a0e0a',plot_bgcolor:'#0e130d',font:{color:'#62ff94',size:11},
+  {x: ['Base Model'], y: [0], type: 'bar', marker:{color:'#b45309'}, text:['0'], textposition:'outside'},
+  {x: ['SFT Only'], y: [28], type: 'bar', marker:{color:'#0284c7'}, text:['28'], textposition:'outside'},
+  {x: ['TrumpLM'], y: [42], type: 'bar', marker:{color:'#1f2937'}, text:['42'], textposition:'outside'}
+], {paper_bgcolor:'#ffffff',plot_bgcolor:'#f7f8fa',font:{color:'#1f2937',size:11},
   margin:{l:60,r:20,t:50,b:40},yaxis:{title:'Trump-Eval Score',range:[0,50]},showlegend:false},{responsive:true});
 
 Plotly.newPlot('evalLossPlot', [
-  {x: ['Epoch 1','Epoch 2','Epoch 3'], y: [2.88,2.49,2.44], name:'SFT Only', type:'scatter', mode:'lines+markers', line:{color:'#30b3ff'}},
-  {x: ['Epoch 1','Epoch 2','Epoch 3'], y: [2.68,2.41,2.36], name:'TrumpLM', type:'scatter', mode:'lines+markers', line:{color:'#62ff94'}}
-], {paper_bgcolor:'#0a0e0a',plot_bgcolor:'#0e130d',font:{color:'#62ff94',size:11},
+  {x: ['Epoch 1','Epoch 2','Epoch 3'], y: [2.88,2.49,2.44], name:'SFT Only', type:'scatter', mode:'lines+markers', line:{color:'#0284c7'}},
+  {x: ['Epoch 1','Epoch 2','Epoch 3'], y: [2.68,2.41,2.36], name:'TrumpLM', type:'scatter', mode:'lines+markers', line:{color:'#1f2937'}}
+], {paper_bgcolor:'#ffffff',plot_bgcolor:'#f7f8fa',font:{color:'#1f2937',size:11},
   margin:{l:60,r:20,t:40,b:40},yaxis:{title:'Eval Loss (Synth Val Data)'},showlegend:true},{responsive:true});
 
 Plotly.newPlot('baseTestPlot', [
   {x: ['Zero-shot','+ System Prompt','+ 10 Examples'], y: [0,8,15], type: 'bar',
-    marker:{color:['#ffa83d','#30b3ff','#62ff94']}, text:['0','8','15'], textposition:'outside'}
-], {paper_bgcolor:'#0a0e0a',plot_bgcolor:'#0e130d',font:{color:'#62ff94',size:11},
+    marker:{color:['#b45309','#0284c7','#1f2937']}, text:['0','8','15'], textposition:'outside'}
+], {paper_bgcolor:'#ffffff',plot_bgcolor:'#f7f8fa',font:{color:'#1f2937',size:11},
   margin:{l:60,r:20,t:50,b:40},yaxis:{title:'Trump-Eval Score',range:[0,20]},showlegend:false},{responsive:true});
 
 Plotly.newPlot('longPlot', [
   {x: ['Base','Base+few-shot','CPT Ep3','SFT Ep3','TrumpLM'], y: [0.009,0.276,0.363,0.790,0.951],
-   type: 'bar', marker:{color:['#ffa83d','#30b3ff','#ffa83d','#30b3ff','#62ff94']},
+   type: 'bar', marker:{color:['#b45309','#0284c7','#b45309','#0284c7','#1f2937']},
     text:['0.009','0.276','0.363','0.790','0.951'], textposition:'outside'}
-], {paper_bgcolor:'#0a0e0a',plot_bgcolor:'#0e130d',font:{color:'#62ff94',size:11},
+], {paper_bgcolor:'#ffffff',plot_bgcolor:'#f7f8fa',font:{color:'#1f2937',size:11},
   margin:{l:60,r:20,t:50,b:40},yaxis:{title:'Mean Norm Score',range:[0,1.1]},showlegend:false},{responsive:true});
 
 Plotly.newPlot('corrPlot', [{
@@ -356,13 +356,13 @@ Plotly.newPlot('corrPlot', [{
   text: [[1.00,0.83,0.88],[0.83,1.00,0.90],[0.88,0.90,1.00]],
   texttemplate: '%{text:.2f}',
   colorbar: {title:'Spearman ρ', titleside:'right', thickness: 10},
-}], {paper_bgcolor:'#0a0e0a',plot_bgcolor:'#0e130d',font:{color:'#62ff94',size:10},
+}], {paper_bgcolor:'#ffffff',plot_bgcolor:'#f7f8fa',font:{color:'#1f2937',size:10},
   margin:{l:80,r:50,t:40,b:60}},{responsive:true});
 
 Plotly.newPlot('headToHeadPlot', [
   {x: ['TrumpLM','LFM2.5-1.2B'], y: [46,4], type: 'bar',
-    marker:{color:['#62ff94','#30b3ff']}, text:['46','4'], textposition:'outside'}
-], {paper_bgcolor:'#0a0e0a',plot_bgcolor:'#0e130d',font:{color:'#62ff94',size:11},
+    marker:{color:['#1f2937','#0284c7']}, text:['46','4'], textposition:'outside'}
+], {paper_bgcolor:'#ffffff',plot_bgcolor:'#f7f8fa',font:{color:'#1f2937',size:11},
   margin:{l:60,r:20,t:50,b:40},yaxis:{title:'Wins (out of 50)',range:[0,55]},showlegend:false},{responsive:true});
 
 // Response comparison data - organized by prompt
