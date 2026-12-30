@@ -287,3 +287,78 @@ footer {
 // ... Otherwise it really bloats up the top of the CSS file and makes it difficult to find the start
 @import "highlights";
 @import "svg-icons";
+
+/* ============================================
+   NEUTRAL DARK THEME
+   ============================================ */
+body {
+  background: #000000;
+  color: #e5e5e5;
+}
+
+.wrapper-masthead {
+  border-bottom: 1px solid #262626;
+}
+
+.masthead {
+  border-bottom: none;
+}
+
+.site-name, .site-name a {
+  color: #f5f5f5;
+}
+
+.site-description {
+  color: #8b8b8b;
+}
+
+nav a {
+  color: #a3a3a3;
+}
+nav a:hover {
+  color: #ffffff;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: #f5f5f5;
+}
+
+a {
+  color: #93c5fd;
+}
+a:hover, a:active {
+  color: #bfdbfe;
+}
+
+.date {
+  color: #8b8b8b;
+}
+
+.wrapper-footer {
+  background: #0d0d0d;
+  border-top: 1px solid #262626;
+  border-bottom: none;
+}
+
+footer a {
+  color: #8b8b8b;
+}
+footer a:hover {
+  color: #ffffff;
+}
+
+.post blockquote {
+  border-left: 2px solid #404040;
+  color: #a3a3a3;
+}
+
+.highlight {
+  background: #0d0d0d;
+  border: 1px solid #262626;
+  color: #d4d4d4;
+}
+
+code, pre {
+  background: #0d0d0d;
+  color: #d4d4d4;
+}

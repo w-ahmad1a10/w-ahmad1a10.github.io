@@ -1,8 +1,8 @@
 ---
 layout: none
 title: "True KV Cache : Why KV cache efficiency matters more than model size"
-description: "Why KV cache efficiency matters more than model size — and here is the proof."
 permalink: /blog/truekvcache.html
+description: "Why KV cache efficiency matters more than model size — and here is the proof."
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -13,51 +13,51 @@ permalink: /blog/truekvcache.html
 <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:#ffffff;color:#1f2937}
-.header{background:linear-gradient(135deg,#f7f8fa,#f0f2f5);padding:24px 32px;border-bottom:1px solid #e5e7eb}
-.header h1{font-size:22px;color:#1f2937;margin-bottom:4px}
-.header p{font-size:13px;color:#6b7280}
-.box{background:#f7f8fa;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:16px}
-.section-title{font-size:16px;color:#1f2937;margin-bottom:12px;font-weight:600}
-.info{font-size:13px;color:#6b7280;margin-bottom:8px;line-height:1.6}
-.highlight{color:#b45309;font-weight:600}
-.emphasis{color:#2563eb;font-weight:600}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#000000;color:#e5e5e5}
+.header{background:linear-gradient(135deg,#0d0d0d,#141414);padding:24px 32px;border-bottom:1px solid #262626}
+.header h1{font-size:22px;color:#e5e5e5;margin-bottom:4px}
+.header p{font-size:13px;color:#8b8b8b}
+.box{background:#0d0d0d;border:1px solid #262626;border-radius:8px;padding:16px;margin-bottom:16px}
+.section-title{font-size:16px;color:#e5e5e5;margin-bottom:12px;font-weight:600}
+.info{font-size:13px;color:#8b8b8b;margin-bottom:8px;line-height:1.6}
+.highlight{color:#f59e0b;font-weight:600}
+.emphasis{color:#a78bfa;font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:12px}
-th,td{padding:8px 12px;text-align:left;border-bottom:1px solid #e5e7eb}
-th{color:#6b7280;font-weight:500;text-transform:uppercase;font-size:11px}
-td{color:#1f2937}
-tr:hover td{background:#f0f2f5}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid #262626}
+th{color:#8b8b8b;font-weight:500;text-transform:uppercase;font-size:11px}
+td{color:#e5e5e5}
+tr:hover td{background:#141414}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.code-example{background:#f7f8fa;border:1px solid #e5e7eb;border-radius:6px;padding:12px;margin:8px 0;font-size:12px;color:#374151;overflow-x:auto}
-.code-example .label{font-size:10px;color:#6b7280;text-transform:uppercase;margin-bottom:4px}
-.code-example .response{color:#b45309}
-.tab-bar{display:flex;gap:0;padding:0 32px;background:#f7f8fa;border-bottom:1px solid #e5e7eb}
-.tab{padding:10px 20px;font-size:13px;color:#6b7280;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
-.tab:hover{color:#1f2937}
-.tab.active{color:#1f2937;border-bottom-color:#1f2937}
+.code-example{background:#0d0d0d;border:1px solid #262626;border-radius:6px;padding:12px;margin:8px 0;font-size:12px;color:#d4d4d4;overflow-x:auto}
+.code-example .label{font-size:10px;color:#8b8b8b;text-transform:uppercase;margin-bottom:4px}
+.code-example .response{color:#f59e0b}
+.tab-bar{display:flex;gap:0;padding:0 32px;background:#0d0d0d;border-bottom:1px solid #262626}
+.tab{padding:10px 20px;font-size:13px;color:#8b8b8b;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.tab:hover{color:#e5e5e5}
+.tab.active{color:#e5e5e5;border-bottom-color:#e5e5e5}
 .chart-container{padding:16px 32px}
-.chart-box{background:#f7f8fa;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:16px;position:relative;overflow:visible}
+.chart-box{background:#0d0d0d;border:1px solid #262626;border-radius:8px;padding:16px;margin-bottom:16px;position:relative;overflow:visible}
 .chart-box>div[id^="plot-"]{width:100%!important;min-height:350px}
-.model-panel{background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;padding:8px 12px;max-height:220px;overflow-y:auto;min-width:260px}
-.mp-title{font-size:11px;color:#6b7280;text-transform:uppercase;margin-bottom:6px}
-.model-opt{font-size:11px;padding:3px 0;cursor:pointer;display:flex;align-items:center;gap:6px;color:#6b7280}
+.model-panel{background:#000000;border:1px solid #262626;border-radius:6px;padding:8px 12px;max-height:220px;overflow-y:auto;min-width:260px}
+.mp-title{font-size:11px;color:#8b8b8b;text-transform:uppercase;margin-bottom:6px}
+.model-opt{font-size:11px;padding:3px 0;cursor:pointer;display:flex;align-items:center;gap:6px;color:#8b8b8b}
 .model-opt input{cursor:pointer}
-.model-opt:hover{color:#1f2937}
+.model-opt:hover{color:#e5e5e5}
 .stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:12px}
-.stat-card{background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;padding:12px}
-.stat-card .label{font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px}
-.stat-card .value{font-size:18px;color:#1f2937;margin-top:4px}
-.stat-card .sub{font-size:10px;color:#6b7280;margin-top:2px}
-.formula-panel{padding:10px 32px;background:#ffffff;border-bottom:1px solid #e5e7eb;font-size:12px;color:#6b7280}
-.formula-panel code{color:#2563eb;background:#f7f8fa;padding:2px 6px;border-radius:4px}
+.stat-card{background:#000000;border:1px solid #262626;border-radius:6px;padding:12px}
+.stat-card .label{font-size:10px;color:#8b8b8b;text-transform:uppercase;letter-spacing:.5px}
+.stat-card .value{font-size:18px;color:#e5e5e5;margin-top:4px}
+.stat-card .sub{font-size:10px;color:#8b8b8b;margin-top:2px}
+.formula-panel{padding:10px 32px;background:#000000;border-bottom:1px solid #262626;font-size:12px;color:#8b8b8b}
+.formula-panel code{color:#a78bfa;background:#0d0d0d;padding:2px 6px;border-radius:4px}
 .hidden{display:none!important}
 .bar-cell{min-width:120px}
-.bar-bg{background:#f0f2f5;border-radius:4px;height:18px;position:relative;overflow:hidden}
+.bar-bg{background:#141414;border-radius:4px;height:18px;position:relative;overflow:hidden}
 .bar-fill{height:100%;border-radius:4px;transition:width .3s}
-.bar-text{position:absolute;right:6px;top:0;font-size:10px;color:#111827;font-weight:700;line-height:18px}
+.bar-text{position:absolute;right:6px;top:0;font-size:10px;color:#000000;font-weight:700;line-height:18px}
 .badge{font-size:9px;padding:1px 5px;border-radius:3px;text-transform:uppercase}
-.badge-dense{background:#f3f4f6;color:#1f2937;border:1px solid #1f2937}
-.badge-moe{background:#eff6ff;color:#0284c7;border:1px solid #0284c7}
+.badge-dense{background:#1a1a1a;color:#e5e5e5;border:1px solid #e5e5e5}
+.badge-moe{background:#1a1a1a;color:#60a5fa;border:1px solid #60a5fa}
 </style>
 </head>
 <body>
@@ -98,7 +98,7 @@ tr:hover td{background:#f0f2f5}
       <div class="response">Now to reinforce this example and give credit to DeepSeek: I would mention Qwen 3 600 Million parameters — it is pretty small. Yes, and now DeepSeek V4 Flash with total parameters being 284 Billion and Active parameters are 13 Billion which is roughly 22× more than Qwen 3 600 Million. But at 1 million context, the bytes read by GPU from memory for Qwen 3 600M is 233.33% higher than DeepSeek V4 Flash. So this shows that KV CACHE EFFICIENCY IS MORE IMPORTANT THAN MODEL SIZE.</div>
     </div>
     <div class="chart-box">
-      <div id="plot-m2.7-vs-k3" style="height:350px;width:100%;background:#f7f8fa"></div>
+      <div id="plot-m2.7-vs-k3" style="height:350px;width:100%;background:#0d0d0d"></div>
     </div>
   </div>
 
@@ -126,7 +126,7 @@ tr:hover td{background:#f0f2f5}
       This is a traffic split, not a size comparison. It answers: of the total bytes streamed per token, what fraction is "remembering the past" vs. "running the model."
     </div>
     <div class="chart-box">
-      <div id="plot-traffic-compare" style="height:400px;width:100%;background:#f7f8fa"></div>
+      <div id="plot-traffic-compare" style="height:400px;width:100%;background:#0d0d0d"></div>
     </div>
   </div>
 
@@ -161,7 +161,7 @@ tr:hover td{background:#f0f2f5}
       That is why we took context at <span class="emphasis">1 million tokens</span>, which is the upper limit for almost all frontier models. Some models we tested at 1M context don't actually use that limit — but this was to show efficiency of the architecture used.
     </div>
     <div class="chart-box">
-      <div id="plot-context-curve" style="height:300px;width:100%;background:#f7f8fa"></div>
+      <div id="plot-context-curve" style="height:300px;width:100%;background:#0d0d0d"></div>
     </div>
   </div>
 
@@ -225,7 +225,7 @@ tr:hover td{background:#f0f2f5}
       <div class="response">Now do not get started on DeepSeek V4 Pro — it is really special as it sits at 8.6%. Kimi does not get enough credit for their design. Also DeepSeek V4 Flash has 19.8% KV cache share at 1M context and MiMo V2.5 sits closer to it. To understand how efficient Kimi has made their architecture, compare K3's 11% share with Qwen 3.8 Max which has 94B active parameters and KV cache share of 31.6%.</div>
     </div>
     <div class="chart-box">
-      <div id="plot-relspeed-bar" style="height:350px;width:100%;background:#f7f8fa"></div>
+      <div id="plot-relspeed-bar" style="height:350px;width:100%;background:#0d0d0d"></div>
     </div>
     <div class="info">
       <span class="emphasis">Why this is a useful shortcut</span>
@@ -334,12 +334,12 @@ rel. decode speed = 100 − KV_cache_share_%&nbsp;&nbsp;—&nbsp;&nbsp;At short 
   <div id="tab-leaderboard">
     <div style="display:flex;gap:16px;padding:0 0 16px 0;flex-wrap:wrap;align-items:flex-start">
       <div class="model-panel">
-        <div class="mp-title">Models <span style="float:right;cursor:pointer;color:#0284c7" onclick="selectAll(true)">all</span> / <span style="cursor:pointer;color:#1f2937" onclick="selectAll(false)">none</span></div>
+        <div class="mp-title">Models <span style="float:right;cursor:pointer;color:#60a5fa" onclick="selectAll(true)">all</span> / <span style="cursor:pointer;color:#e5e5e5" onclick="selectAll(false)">none</span></div>
         <div id="model-list"></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px">
-        <div><label style="font-size:12px;color:#6b7280">Sort by:</label>
-        <select id="sel-sort" onchange="updateView()" style="background:#f0f2f5;color:#1f2937;border:1px solid #e5e7eb;padding:5px 10px;border-radius:5px;font-size:12px;cursor:pointer">
+        <div><label style="font-size:12px;color:#8b8b8b">Sort by:</label>
+        <select id="sel-sort" onchange="updateView()" style="background:#141414;color:#e5e5e5;border:1px solid #262626;padding:5px 10px;border-radius:5px;font-size:12px;cursor:pointer">
           <option value="kvshare">KV Share % (asc)</option>
           <option value="relspeed">Rel. Speed % (desc)</option>
           <option value="totalgb">Total Traffic GB</option>
@@ -362,7 +362,7 @@ rel. decode speed = 100 − KV_cache_share_%&nbsp;&nbsp;—&nbsp;&nbsp;At short 
   <div id="tab-scatter" class="hidden">
     <div style="display:flex;gap:16px;padding:0 0 16px 0">
       <div class="model-panel">
-        <div class="mp-title">Models <span style="float:right;cursor:pointer;color:#0284c7" onclick="selectAll(true)">all</span> / <span style="cursor:pointer;color:#1f2937" onclick="selectAll(false)">none</span></div>
+        <div class="mp-title">Models <span style="float:right;cursor:pointer;color:#60a5fa" onclick="selectAll(true)">all</span> / <span style="cursor:pointer;color:#e5e5e5" onclick="selectAll(false)">none</span></div>
         <div id="model-list-scatter"></div>
       </div>
     </div>
@@ -377,7 +377,7 @@ rel. decode speed = 100 − KV_cache_share_%&nbsp;&nbsp;—&nbsp;&nbsp;At short 
   <div id="tab-table" class="hidden">
     <div style="display:flex;gap:16px;padding:0 0 16px 0">
       <div class="model-panel">
-        <div class="mp-title">Models <span style="float:right;cursor:pointer;color:#0284c7" onclick="selectAll(true)">all</span> / <span style="cursor:pointer;color:#1f2937" onclick="selectAll(false)">none</span></div>
+        <div class="mp-title">Models <span style="float:right;cursor:pointer;color:#60a5fa" onclick="selectAll(true)">all</span> / <span style="cursor:pointer;color:#e5e5e5" onclick="selectAll(false)">none</span></div>
         <div id="model-list-table"></div>
       </div>
     </div>
@@ -390,7 +390,7 @@ rel. decode speed = 100 − KV_cache_share_%&nbsp;&nbsp;—&nbsp;&nbsp;At short 
   <div id="tab-relspeed" class="hidden">
     <div style="display:flex;gap:16px;padding:0 0 16px 0">
       <div class="model-panel">
-        <div class="mp-title">Models <span style="float:right;cursor:pointer;color:#0284c7" onclick="selectAll(true)">all</span> / <span style="cursor:pointer;color:#1f2937" onclick="selectAll(false)">none</span></div>
+        <div class="mp-title">Models <span style="float:right;cursor:pointer;color:#60a5fa" onclick="selectAll(true)">all</span> / <span style="cursor:pointer;color:#e5e5e5" onclick="selectAll(false)">none</span></div>
         <div id="model-list-relspeed"></div>
       </div>
     </div>
@@ -409,7 +409,7 @@ rel. decode speed = 100 − KV_cache_share_%&nbsp;&nbsp;—&nbsp;&nbsp;At short 
   <div id="tab-traffic" class="hidden">
     <div style="display:flex;gap:16px;padding:0 0 16px 0">
       <div class="model-panel">
-        <div class="mp-title">Models <span style="float:right;cursor:pointer;color:#0284c7" onclick="selectAll(true)">all</span> / <span style="cursor:pointer;color:#1f2937" onclick="selectAll(false)">none</span></div>
+        <div class="mp-title">Models <span style="float:right;cursor:pointer;color:#60a5fa" onclick="selectAll(true)">all</span> / <span style="cursor:pointer;color:#e5e5e5" onclick="selectAll(false)">none</span></div>
         <div id="model-list-traffic"></div>
       </div>
     </div>
@@ -489,10 +489,10 @@ const DATA = [
 ];
 
 const FAMILY_COLORS = {
-  deepseek:'#0284c7', qwen:'#2563eb', llama:'#c770ff',
-  gemma:'#60b3ff', glm:'#b45309', cohere:'#6366f1',
-  kimi:'#dc2626', minimax:'#38bdf8', mimo:'#16a34a',
-  inkling:'#f87171', meta:'#9ca3af', default:'#6b7280'
+  deepseek:'#60a5fa', qwen:'#a78bfa', llama:'#c770ff',
+  gemma:'#60b3ff', glm:'#f59e0b', cohere:'#818cf8',
+  kimi:'#f87171', minimax:'#38bdf8', mimo:'#f472b6',
+  inkling:'#fca5a5', meta:'#a3a3a3', default:'#8b8b8b'
 };
 const TYPE_TAG = {moe:'MoE', dense:'Dense'};
 
@@ -533,20 +533,20 @@ function drawLeaderboard(){
     x: d.map(x => x.kvshare),
     type: 'bar',
     orientation: 'h',
-    marker: {color: d.map(x => shareColor(x.kvshare)), line:{color:'#ffffff',width:1}},
+    marker: {color: d.map(x => shareColor(x.kvshare)), line:{color:'#000000',width:1}},
     text: d.map(x => x.kvshare.toFixed(1) + '%'),
     textposition: 'outside',
-    textfont:{color:'#1f2937', size:10},
+    textfont:{color:'#e5e5e5', size:10},
     hovertemplate: d.map(x => `<b>${x.id}</b><br>KV Share: ${x.kvshare.toFixed(2)}%<br>Rel. Decode Speed: ${(100-x.kvshare).toFixed(2)}%<br>KV Cache: ${x.kv.toFixed(4)} GB<br>Active Weights: ${x.wg.toFixed(1)} GB<br>Active Params: ${x.ap}B<extra></extra>`)
   };
   Plotly.newPlot('plot-leaderboard', [trace], {
-    paper_bgcolor:'#ffffff', plot_bgcolor:'#f7f8fa',
-    font:{color:'#1f2937', size:11},
+    paper_bgcolor:'#000000', plot_bgcolor:'#0d0d0d',
+    font:{color:'#e5e5e5', size:11},
     xaxis:{title:'KV Cache Share % — lower = weight-bound (better), higher = cache-bound (worse)', range:[0,105]},
     yaxis:{autorange:'reversed', title:''},
     margin:{l:220, r:120, t:10, b:50},
-    shapes:[{type:'line', x0:50, x1:50, y0:0, y1:1, yref:'paper', line:{color:'#b45309', width:1, dash:'dash'}}],
-    annotations:[{x:52, y:1.02, yref:'paper', text:'50% tipping point', showarrow:false, font:{color:'#b45309', size:10}}],
+    shapes:[{type:'line', x0:50, x1:50, y0:0, y1:1, yref:'paper', line:{color:'#f59e0b', width:1, dash:'dash'}}],
+    annotations:[{x:52, y:1.02, yref:'paper', text:'50% tipping point', showarrow:false, font:{color:'#f59e0b', size:10}}],
     showlegend:false
   }, {responsive:true});
 
@@ -560,14 +560,14 @@ function drawLeaderboard(){
   const cacheBound = d.filter(x=>x.kvshare > 50).length;
 
   let html = '';
-  html += `<div class="stat-card" style="border-color:#b45309"><div class="label" style="color:#b45309">#1 Most Weight-Bound</div><div class="value">${top5[0].id}</div><div class="sub">${top5[0].kvshare.toFixed(2)}% KV share</div><div class="sub" style="color:#2563eb">rel. decode speed: ${(100-top5[0].kvshare).toFixed(1)}%</div></div>`;
-  html += `<div class="stat-card" style="border-color:#9ca3af"><div class="label" style="color:#9ca3af">#2</div><div class="value">${top5[1].id}</div><div class="sub">${top5[1].kvshare.toFixed(2)}% KV share</div><div class="sub" style="color:#2563eb">rel. decode speed: ${(100-top5[1].kvshare).toFixed(1)}%</div></div>`;
-  html += `<div class="stat-card" style="border-color:#9a6b3f"><div class="label" style="color:#9a6b3f">#3</div><div class="value">${top5[2].id}</div><div class="sub">${top5[2].kvshare.toFixed(2)}% KV share</div><div class="sub" style="color:#2563eb">rel. decode speed: ${(100-top5[2].kvshare).toFixed(1)}%</div></div>`;
+  html += `<div class="stat-card" style="border-color:#f59e0b"><div class="label" style="color:#f59e0b">#1 Most Weight-Bound</div><div class="value">${top5[0].id}</div><div class="sub">${top5[0].kvshare.toFixed(2)}% KV share</div><div class="sub" style="color:#a78bfa">rel. decode speed: ${(100-top5[0].kvshare).toFixed(1)}%</div></div>`;
+  html += `<div class="stat-card" style="border-color:#a3a3a3"><div class="label" style="color:#a3a3a3">#2</div><div class="value">${top5[1].id}</div><div class="sub">${top5[1].kvshare.toFixed(2)}% KV share</div><div class="sub" style="color:#a78bfa">rel. decode speed: ${(100-top5[1].kvshare).toFixed(1)}%</div></div>`;
+  html += `<div class="stat-card" style="border-color:#b45309"><div class="label" style="color:#b45309">#3</div><div class="value">${top5[2].id}</div><div class="sub">${top5[2].kvshare.toFixed(2)}% KV share</div><div class="sub" style="color:#a78bfa">rel. decode speed: ${(100-top5[2].kvshare).toFixed(1)}%</div></div>`;
   html += `<div class="stat-card"><div class="label">Median (shown)</div><div class="value">${medianShare.toFixed(1)}%</div><div class="sub">${d.length} models · median rel. speed: ${(100-medianShare).toFixed(1)}%</div></div>`;
-  html += `<div class="stat-card"><div class="label">Best MoE</div><div class="value">${bestMoE.id}</div><div class="sub">${bestMoE.kvshare.toFixed(2)}% KV share</div><div class="sub" style="color:#2563eb">rel. decode speed: ${(100-bestMoE.kvshare).toFixed(1)}%</div></div>`;
-  html += `<div class="stat-card"><div class="label">Best Dense</div><div class="value">${bestDense.id}</div><div class="sub">${bestDense.kvshare.toFixed(2)}% KV share</div><div class="sub" style="color:#2563eb">rel. decode speed: ${(100-bestDense.kvshare).toFixed(1)}%</div></div>`;
-  html += `<div class="stat-card" style="border-color:#b45309"><div class="label" style="color:#b45309">Cache-Bound (>50%)</div><div class="value">${cacheBound}</div><div class="sub">of ${d.length} — long context is their bottleneck</div></div>`;
-  html += `<div class="stat-card" style="border-color:#dc2626"><div class="label" style="color:#dc2626">Most Cache-Bound</div><div class="value">${worst5[0].id}</div><div class="sub">${worst5[0].kvshare.toFixed(2)}% KV share</div><div class="sub" style="color:#dc2626">rel. decode speed: ${(100-worst5[0].kvshare).toFixed(1)}%</div></div>`;
+  html += `<div class="stat-card"><div class="label">Best MoE</div><div class="value">${bestMoE.id}</div><div class="sub">${bestMoE.kvshare.toFixed(2)}% KV share</div><div class="sub" style="color:#a78bfa">rel. decode speed: ${(100-bestMoE.kvshare).toFixed(1)}%</div></div>`;
+  html += `<div class="stat-card"><div class="label">Best Dense</div><div class="value">${bestDense.id}</div><div class="sub">${bestDense.kvshare.toFixed(2)}% KV share</div><div class="sub" style="color:#a78bfa">rel. decode speed: ${(100-bestDense.kvshare).toFixed(1)}%</div></div>`;
+  html += `<div class="stat-card" style="border-color:#f59e0b"><div class="label" style="color:#f59e0b">Cache-Bound (>50%)</div><div class="value">${cacheBound}</div><div class="sub">of ${d.length} — long context is their bottleneck</div></div>`;
+  html += `<div class="stat-card" style="border-color:#f87171"><div class="label" style="color:#f87171">Most Cache-Bound</div><div class="value">${worst5[0].id}</div><div class="sub">${worst5[0].kvshare.toFixed(2)}% KV share</div><div class="sub" style="color:#f87171">rel. decode speed: ${(100-worst5[0].kvshare).toFixed(1)}%</div></div>`;
   document.getElementById('stat-cards').innerHTML = html;
 }
 
@@ -579,27 +579,27 @@ function drawScatter(){
     {
       x: dense.map(x => x.ap), y: dense.map(x => x.kv),
       mode:'markers+text', type:'scatter',
-      marker:{size:12, color:dense.map(x => shareColor(x.kvshare)), line:{color:'#1f2937',width:0.5}},
+      marker:{size:12, color:dense.map(x => shareColor(x.kvshare)), line:{color:'#e5e5e5',width:0.5}},
       text:dense.map(x => x.id.split('-').pop()), textposition:'top center',
-      textfont:{color:'#1f2937', size:9},
+      textfont:{color:'#e5e5e5', size:9},
       name:'Dense', hovertemplate:dense.map(x => `<b>${x.id}</b><br>KV Share: ${x.kvshare.toFixed(2)}%<br>Rel. Speed: ${(100-x.kvshare).toFixed(1)}%<br>KV: ${x.kv.toFixed(2)} GB<br>Weights: ${x.wg.toFixed(1)} GB<extra></extra>`)
     },
     {
       x: moe.map(x => x.ap), y: moe.map(x => x.kv),
       mode:'markers+text', type:'scatter',
-      marker:{size:14, color:moe.map(x => shareColor(x.kvshare)), line:{color:'#0284c7',width:0.5}},
+      marker:{size:14, color:moe.map(x => shareColor(x.kvshare)), line:{color:'#60a5fa',width:0.5}},
       text:moe.map(x => x.id.split('-').pop()), textposition:'top center',
-      textfont:{color:'#0284c7', size:9},
+      textfont:{color:'#60a5fa', size:9},
       name:'MoE', hovertemplate:moe.map(x => `<b>${x.id}</b><br>KV Share: ${x.kvshare.toFixed(2)}%<br>Rel. Speed: ${(100-x.kvshare).toFixed(1)}%<br>KV: ${x.kv.toFixed(2)} GB<br>Weights: ${x.wg.toFixed(1)} GB<extra></extra>`)
     }
   ];
   Plotly.newPlot('plot-scatter', traces, {
-    paper_bgcolor:'#ffffff', plot_bgcolor:'#f7f8fa',
-    font:{color:'#1f2937', size:11},
-    xaxis:{title:'Active Parameters (B)', type:'log', gridcolor:'#e5e7eb'},
-    yaxis:{title:'KV Cache (GB) at 1M tokens', type:'log', gridcolor:'#e5e7eb'},
+    paper_bgcolor:'#000000', plot_bgcolor:'#0d0d0d',
+    font:{color:'#e5e5e5', size:11},
+    xaxis:{title:'Active Parameters (B)', type:'log', gridcolor:'#262626'},
+    yaxis:{title:'KV Cache (GB) at 1M tokens', type:'log', gridcolor:'#262626'},
     margin:{l:70, r:30, t:30, b:60},
-    legend:{font:{color:'#6b7280', size:11}, bgcolor:'#f7f8fa'}
+    legend:{font:{color:'#8b8b8b', size:11}, bgcolor:'#0d0d0d'}
   }, {responsive:true});
 }
 
@@ -612,7 +612,7 @@ function drawTable(){
     const badge = typeBadge(m.type, m.kvshare);
     const barW = Math.round((m.kvshare / maxShare) * 100);
     const relSpeed = (100 - m.kvshare).toFixed(1);
-    html += `<tr><td class="${rc}">${i+1}</td><td>${m.id}</td><td>${badge}</td><td class="num">${m.kv.toFixed(2)}</td><td class="num">${m.wg.toFixed(1)}</td><td class="num">${m.ap}B</td><td class="num"><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:${barW}%;background:${shareColor(m.kvshare)}"></div><div class="bar-text">${m.kvshare.toFixed(1)}%</div></div></div></td><td class="num" style="color:${m.kvshare > 50 ? '#dc2626' : '#2563eb'}">${relSpeed}%</td><td><span style="font-size:10px;color:#6b7280">${m.formula}</span></td></tr>`;
+    html += `<tr><td class="${rc}">${i+1}</td><td>${m.id}</td><td>${badge}</td><td class="num">${m.kv.toFixed(2)}</td><td class="num">${m.wg.toFixed(1)}</td><td class="num">${m.ap}B</td><td class="num"><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:${barW}%;background:${shareColor(m.kvshare)}"></div><div class="bar-text">${m.kvshare.toFixed(1)}%</div></div></div></td><td class="num" style="color:${m.kvshare > 50 ? '#f87171' : '#a78bfa'}">${relSpeed}%</td><td><span style="font-size:10px;color:#8b8b8b">${m.formula}</span></td></tr>`;
   });
   html += '</tbody></table>';
   document.getElementById('table-container').innerHTML = html;
@@ -673,21 +673,21 @@ function updateView(){
 function drawRelSpeed(){
   const d = getDisplay();
   const relSpeed = d.map(x => 100 - x.kvshare);
-  const relColor = d.map(x => (100 - x.kvshare) > 50 ? '#2563eb' : (100 - x.kvshare) > 25 ? '#b45309' : '#dc2626');
+  const relColor = d.map(x => (100 - x.kvshare) > 50 ? '#a78bfa' : (100 - x.kvshare) > 25 ? '#f59e0b' : '#f87171');
   const trace = {
     y: d.map(x => x.id),
     x: relSpeed,
     type: 'bar',
     orientation: 'h',
-    marker: {color: relColor, line:{color:'#ffffff',width:1}},
+    marker: {color: relColor, line:{color:'#000000',width:1}},
     text: d.map(x => (100 - x.kvshare).toFixed(1) + '%'),
     textposition: 'outside',
-    textfont:{color:'#1f2937', size:10},
+    textfont:{color:'#e5e5e5', size:10},
     hovertemplate: d.map(x => `<b>${x.id}</b><br>Rel. Speed: ${(100-x.kvshare).toFixed(2)}%<br>KV Share: ${x.kvshare.toFixed(2)}%<br>KV: ${x.kv.toFixed(2)} GB<br>Weights: ${x.wg.toFixed(1)} GB<extra></extra>`)
   };
   Plotly.newPlot('plot-relspeed', [trace], {
-    paper_bgcolor:'#ffffff', plot_bgcolor:'#f7f8fa',
-    font:{color:'#1f2937', size:11},
+    paper_bgcolor:'#000000', plot_bgcolor:'#0d0d0d',
+    font:{color:'#e5e5e5', size:11},
     xaxis:{title:'Relative Decode Speed % at 1M context — higher is better', range:[0,105]},
     yaxis:{autorange:'reversed', title:''},
     margin:{l:220, r:120, t:10, b:50},
@@ -699,26 +699,26 @@ function drawRelSpeed(){
   const scDense = {
     x: dense.map(x => x.ap), y: dense.map(x => 100 - x.kvshare),
     mode:'markers+text', type:'scatter',
-    marker:{size:12, color:dense.map(x => (100-x.kvshare) > 50 ? '#2563eb' : (100-x.kvshare) > 25 ? '#b45309' : '#dc2626'), line:{color:'#1f2937',width:0.5}},
+    marker:{size:12, color:dense.map(x => (100-x.kvshare) > 50 ? '#a78bfa' : (100-x.kvshare) > 25 ? '#f59e0b' : '#f87171'), line:{color:'#e5e5e5',width:0.5}},
     text:dense.map(x => x.id.split('-').pop()), textposition:'top center',
-    textfont:{color:'#1f2937', size:9},
+    textfont:{color:'#e5e5e5', size:9},
     name:'Dense', hovertemplate:dense.map(x => `<b>${x.id}</b><br>Rel. Speed: ${(100-x.kvshare).toFixed(1)}%<br>KV Share: ${x.kvshare.toFixed(1)}%<br>Active Params: ${x.ap}B<extra></extra>`)
   };
   const scMoe = {
     x: moe.map(x => x.ap), y: moe.map(x => 100 - x.kvshare),
     mode:'markers+text', type:'scatter',
-    marker:{size:14, color:moe.map(x => (100-x.kvshare) > 50 ? '#2563eb' : (100-x.kvshare) > 25 ? '#b45309' : '#dc2626'), line:{color:'#0284c7',width:0.5}},
+    marker:{size:14, color:moe.map(x => (100-x.kvshare) > 50 ? '#a78bfa' : (100-x.kvshare) > 25 ? '#f59e0b' : '#f87171'), line:{color:'#60a5fa',width:0.5}},
     text:moe.map(x => x.id.split('-').pop()), textposition:'top center',
-    textfont:{color:'#0284c7', size:9},
+    textfont:{color:'#60a5fa', size:9},
     name:'MoE', hovertemplate:moe.map(x => `<b>${x.id}</b><br>Rel. Speed: ${(100-x.kvshare).toFixed(1)}%<br>KV Share: ${x.kvshare.toFixed(1)}%<br>Active Params: ${x.ap}B<extra></extra>`)
   };
   Plotly.newPlot('plot-relspeed-scatter', [scDense, scMoe], {
-    paper_bgcolor:'#ffffff', plot_bgcolor:'#f7f8fa',
-    font:{color:'#1f2937', size:11},
-    xaxis:{title:'Active Parameters (B)', type:'log', gridcolor:'#e5e7eb'},
-    yaxis:{title:'Relative Decode Speed %', range:[0,105], gridcolor:'#e5e7eb'},
+    paper_bgcolor:'#000000', plot_bgcolor:'#0d0d0d',
+    font:{color:'#e5e5e5', size:11},
+    xaxis:{title:'Active Parameters (B)', type:'log', gridcolor:'#262626'},
+    yaxis:{title:'Relative Decode Speed %', range:[0,105], gridcolor:'#262626'},
     margin:{l:70, r:30, t:30, b:60},
-    legend:{font:{color:'#6b7280', size:11}, bgcolor:'#f7f8fa'}
+    legend:{font:{color:'#8b8b8b', size:11}, bgcolor:'#0d0d0d'}
   }, {responsive:true});
 }
 
@@ -736,15 +736,15 @@ function drawTotalTraffic(){
     x: totalGb,
     type: 'bar',
     orientation: 'h',
-    marker: {color: trafficColor, line:{color:'#ffffff',width:1}},
+    marker: {color: trafficColor, line:{color:'#000000',width:1}},
     text: d.map(x => (x.kv + x.wg).toFixed(1) + ' GB'),
     textposition: 'outside',
-    textfont:{color:'#1f2937', size:10},
+    textfont:{color:'#e5e5e5', size:10},
     hovertemplate: d.map(x => `<b>${x.id}</b><br>Total Traffic: ${(x.kv+x.wg).toFixed(2)} GB<br>KV Cache: ${x.kv.toFixed(2)} GB<br>Weights: ${x.wg.toFixed(1)} GB<br>KV Share: ${x.kvshare.toFixed(2)}%<extra></extra>`)
   };
   Plotly.newPlot('plot-traffic', [trace], {
-    paper_bgcolor:'#ffffff', plot_bgcolor:'#f7f8fa',
-    font:{color:'#1f2937', size:11},
+    paper_bgcolor:'#000000', plot_bgcolor:'#0d0d0d',
+    font:{color:'#e5e5e5', size:11},
     xaxis:{title:'Total HBM Traffic per Token (GB) — lower is better'},
     yaxis:{autorange:'reversed', title:''},
     margin:{l:220, r:120, t:10, b:50},
@@ -756,26 +756,26 @@ function drawTotalTraffic(){
   const scDense = {
     x: dense.map(x => x.ap), y: dense.map(x => x.kv + x.wg),
     mode:'markers+text', type:'scatter',
-    marker:{size:12, color:dense.map(x => shareColor(x.kvshare)), line:{color:'#1f2937',width:0.5}},
+    marker:{size:12, color:dense.map(x => shareColor(x.kvshare)), line:{color:'#e5e5e5',width:0.5}},
     text:dense.map(x => x.id.split('-').pop()), textposition:'top center',
-    textfont:{color:'#1f2937', size:9},
+    textfont:{color:'#e5e5e5', size:9},
     name:'Dense', hovertemplate:dense.map(x => `<b>${x.id}</b><br>Total: ${(x.kv+x.wg).toFixed(1)} GB<br>KV: ${x.kv.toFixed(1)} GB<br>Weights: ${x.wg.toFixed(1)} GB<extra></extra>`)
   };
   const scMoe = {
     x: moe.map(x => x.ap), y: moe.map(x => x.kv + x.wg),
     mode:'markers+text', type:'scatter',
-    marker:{size:14, color:moe.map(x => shareColor(x.kvshare)), line:{color:'#0284c7',width:0.5}},
+    marker:{size:14, color:moe.map(x => shareColor(x.kvshare)), line:{color:'#60a5fa',width:0.5}},
     text:moe.map(x => x.id.split('-').pop()), textposition:'top center',
-    textfont:{color:'#0284c7', size:9},
+    textfont:{color:'#60a5fa', size:9},
     name:'MoE', hovertemplate:moe.map(x => `<b>${x.id}</b><br>Total: ${(x.kv+x.wg).toFixed(1)} GB<br>KV: ${x.kv.toFixed(1)} GB<br>Weights: ${x.wg.toFixed(1)} GB<extra></extra>`)
   };
   Plotly.newPlot('plot-traffic-scatter', [scDense, scMoe], {
-    paper_bgcolor:'#ffffff', plot_bgcolor:'#f7f8fa',
-    font:{color:'#1f2937', size:11},
-    xaxis:{title:'Active Parameters (B)', type:'log', gridcolor:'#e5e7eb'},
-    yaxis:{title:'Total Traffic GB per Token', type:'log', gridcolor:'#e5e7eb'},
+    paper_bgcolor:'#000000', plot_bgcolor:'#0d0d0d',
+    font:{color:'#e5e5e5', size:11},
+    xaxis:{title:'Active Parameters (B)', type:'log', gridcolor:'#262626'},
+    yaxis:{title:'Total Traffic GB per Token', type:'log', gridcolor:'#262626'},
     margin:{l:70, r:30, t:30, b:60},
-    legend:{font:{color:'#6b7280', size:11}, bgcolor:'#f7f8fa'}
+    legend:{font:{color:'#8b8b8b', size:11}, bgcolor:'#0d0d0d'}
   }, {responsive:true});
 }
 
@@ -783,17 +783,17 @@ function drawTotalTraffic(){
 function drawBlogPlots(){
   console.log('drawBlogPlots called');
   try {
-    const plotStyle = {paper_bgcolor:'#ffffff',plot_bgcolor:'#f7f8fa',font:{color:'#1f2937',size:12},margin:{l:60,r:20,t:40,b:60}};
+    const plotStyle = {paper_bgcolor:'#000000',plot_bgcolor:'#0d0d0d',font:{color:'#e5e5e5',size:12},margin:{l:60,r:20,t:40,b:60}};
     Plotly.newPlot('plot-m2.7-vs-k3', [
-      {x:['MiniMax M2.7','Kimi K3'], y:[256,233], type:'bar', marker:{color:['#b45309','#2563eb']}, text:['256 GB','233 GB'], textposition:'outside'}
+      {x:['MiniMax M2.7','Kimi K3'], y:[256,233], type:'bar', marker:{color:['#f59e0b','#a78bfa']}, text:['256 GB','233 GB'], textposition:'outside'}
     ], {...plotStyle, yaxis:{title:'GB read per decode token at 1M context'},showlegend:false},{responsive:true});
 
     Plotly.newPlot('plot-context-curve', [
-      {x:['1K','10K','100K','500K','1M'], y:[0.22,2.13,17.90,52.13,68.55], type:'scatter', mode:'lines+markers', line:{color:'#1f2937',width:3}, marker:{size:8}, name:'KV Cache Share %'}
-    ], {paper_bgcolor:'#ffffff',plot_bgcolor:'#f7f8fa',font:{color:'#1f2937',size:12},margin:{l:60,r:20,t:40,b:60},xaxis:{title:'Context Length'},yaxis:{title:'KV Cache Share %',range:[0,100]},showlegend:false},{responsive:true});
+      {x:['1K','10K','100K','500K','1M'], y:[0.22,2.13,17.90,52.13,68.55], type:'scatter', mode:'lines+markers', line:{color:'#e5e5e5',width:3}, marker:{size:8}, name:'KV Cache Share %'}
+    ], {paper_bgcolor:'#000000',plot_bgcolor:'#0d0d0d',font:{color:'#e5e5e5',size:12},margin:{l:60,r:20,t:40,b:60},xaxis:{title:'Context Length'},yaxis:{title:'KV Cache Share %',range:[0,100]},showlegend:false},{responsive:true});
 
     Plotly.newPlot('plot-relspeed-bar', [
-      {x:['DeepSeek V4-Pro','Kimi K3','Qwen 2.4T','Kimi K2.6','GLM 5.2','Qwen 3.6 27B','MiMo V2.5','Minimax M3','Minimax M2.7'], y:[91.4,89.0,68.4,49.4,47.4,46.9,58.3,26.4,7.8], type:'bar', marker:{color:['#2563eb','#2563eb','#2563eb','#b45309','#b45309','#b45309','#b45309','#dc2626','#dc2626']}, text:['91.4%','89.0%','68.4%','49.4%','47.4%','46.9%','58.3%','26.4%','7.8%'], textposition:'outside'}
+      {x:['DeepSeek V4-Pro','Kimi K3','Qwen 2.4T','Kimi K2.6','GLM 5.2','Qwen 3.6 27B','MiMo V2.5','Minimax M3','Minimax M2.7'], y:[91.4,89.0,68.4,49.4,47.4,46.9,58.3,26.4,7.8], type:'bar', marker:{color:['#a78bfa','#a78bfa','#a78bfa','#f59e0b','#f59e0b','#f59e0b','#f59e0b','#f87171','#f87171']}, text:['91.4%','89.0%','68.4%','49.4%','47.4%','46.9%','58.3%','26.4%','7.8%'], textposition:'outside'}
     ], {...plotStyle, yaxis:{title:'Relative Decode Speed %',range:[0,105]},showlegend:false},{responsive:true});
 
     const shareData = [
@@ -807,10 +807,10 @@ function drawBlogPlots(){
       {name:'Minimax M3', share:73.57},
       {name:'Minimax M2.7', share:92.20},
     ];
-    const shareColors = shareData.map(d => d.share > 70 ? '#dc2626' : d.share > 50 ? '#b45309' : '#2563eb');
+    const shareColors = shareData.map(d => d.share > 70 ? '#f87171' : d.share > 50 ? '#f59e0b' : '#a78bfa');
     Plotly.newPlot('plot-traffic-compare', [
       {x:shareData.map(d=>d.share), y:shareData.map(d=>d.name), type:'bar', orientation:'h', name:'KV Cache Share %', marker:{color:shareColors}, text:shareData.map(d=>d.share.toFixed(1)+'%'), textposition:'outside'},
-    ], {paper_bgcolor:'#ffffff',plot_bgcolor:'#f7f8fa',font:{color:'#1f2937',size:11},margin:{l:100,r:80,t:30,b:50},xaxis:{title:'KV Cache Share %',range:[0,105]},yaxis:{title:''},showlegend:false},{responsive:true});
+    ], {paper_bgcolor:'#000000',plot_bgcolor:'#0d0d0d',font:{color:'#e5e5e5',size:11},margin:{l:100,r:80,t:30,b:50},xaxis:{title:'KV Cache Share %',range:[0,105]},yaxis:{title:''},showlegend:false},{responsive:true});
     console.log('blog plots drawn');
   } catch(e) { console.log('Plot error:', e); }
 }
@@ -839,7 +839,7 @@ waitForPlotly(function(){
 });
 </script>
 
-<div style="padding:24px 32px;border-top:1px solid #e5e7eb;margin-top:32px">
+<div style="padding:24px 32px;border-top:1px solid #262626;margin-top:32px">
   <div class="box">
     <div class="section-title">How to Cite</div>
     <div class="code-example">
