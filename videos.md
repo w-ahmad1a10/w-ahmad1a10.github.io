@@ -12,7 +12,7 @@ permalink: /videos/
     <video controls preload="metadata" poster="/videos/posters/activation-functions.jpg">
       <source src="/videos/activation-functions.mp4" type="video/mp4">
     </video>
-    <h3 class="video-title"><a href="/blog/activationfunctions.html">Does Quadratic Growth in activation functions drive the loss ?</a></h3>
+    <h3 class="video-title"><a href="/blog/activationfunctions.html">Does Quadratic Growth in Activation Functions Drive the Loss Down?</a></h3>
     <p class="video-meta">MLP vs GLU — growth, the bend, and why GLUs scale · 57s</p>
   </article>
 
@@ -44,7 +44,7 @@ permalink: /videos/
     <video controls preload="metadata" poster="/videos/posters/trace-recall.jpg">
       <source src="/videos/trace-recall-explainer.mp4" type="video/mp4">
     </video>
-    <h3 class="video-title"><a href="/blog/trace-recall.html">trace-recall</a></h3>
+    <h3 class="video-title"><a href="/blog/trace-recall.html">Trace-Recall</a></h3>
     <p class="video-meta">Your agent's past, one search away · 60s</p>
   </article>
 

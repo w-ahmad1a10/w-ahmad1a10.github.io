@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "trace-recall — your agent's past, one search away"
+title: "Trace-Recall — Your Agent's Past, One Search Away"
 description: "Local, private search over your coding-agent history. Your agent forgets — trace-recall remembers."
 permalink: /blog/trace-recall.html
 ---
