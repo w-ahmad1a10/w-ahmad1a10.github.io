@@ -12,7 +12,7 @@ permalink: /videos/
     <video controls preload="metadata" poster="/videos/posters/activation-functions.jpg">
       <source src="/videos/activation-functions.mp4" type="video/mp4">
     </video>
-    <h3 class="video-title"><a href="/blog/activationfunctions.html">Activation Functions in LLM</a></h3>
+    <h3 class="video-title"><a href="/blog/activationfunctions.html">Does Quadratic Growth in activation functions drive the loss ?</a></h3>
     <p class="video-meta">MLP vs GLU — growth, the bend, and why GLUs scale · 57s</p>
   </article>
 
