@@ -40,4 +40,12 @@ permalink: /videos/
     <p class="video-meta">A 230M model trained to sound like Trump — no prompt · 57s</p>
   </article>
 
+  <article class="video-card">
+    <video controls preload="metadata" poster="/videos/posters/trace-recall.jpg">
+      <source src="/videos/trace-recall-explainer.mp4" type="video/mp4">
+    </video>
+    <h3 class="video-title"><a href="/blog/trace-recall.html">trace-recall</a></h3>
+    <p class="video-meta">Your agent's past, one search away · 60s</p>
+  </article>
+
 </div>
