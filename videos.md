@@ -45,7 +45,7 @@ permalink: /videos/
       <source src="/videos/trace-recall-explainer.mp4" type="video/mp4">
     </video>
     <h3 class="video-title"><a href="/blog/trace-recall.html">Trace-Recall</a></h3>
-    <p class="video-meta">Your agent's past, one search away · 60s</p>
+    <p class="video-meta">Your agent's past, one search away · 93s</p>
   </article>
 
 </div>
