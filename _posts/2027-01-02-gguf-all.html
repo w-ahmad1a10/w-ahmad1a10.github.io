@@ -1,0 +1,249 @@
+---
+layout: none
+title: "GGUF-ALL — Train a LoRA on Any GGUF, Evaluate Any GGUF Honestly"
+description: "Train low-rank adaptors on quantized GGUFs and measure how far a GGUF is from the clean model."
+permalink: /blog/gguf-all.html
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GGUF-ALL — Train a LoRA on Any GGUF, Evaluate Any GGUF Honestly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{background:#000000;color:#cbd5e1;font-family:'Inter',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;font-size:17px;line-height:1.8}
+*{margin:0;padding:0;box-sizing:border-box}
+.header{background:linear-gradient(135deg,#0d0d0d,#141414);padding:28px 36px;border-bottom:1px solid #262626}
+.header h1{font-size:30px;color:#e5e5e5;margin-bottom:6px;line-height:1.3}
+.header p{font-size:17px;color:#8b8b8b;line-height:1.7}
+.box{background:#0d0d0d;border:1px solid #262626;border-radius:10px;padding:22px;margin-bottom:20px}
+.section-title{font-size:22px;color:#e5e5e5;margin-bottom:16px;font-weight:700;line-height:1.3}
+.info{font-size:17px;color:#cbd5e1;margin-bottom:18px;line-height:1.8}
+p.info{margin-bottom:18px}
+.code-example{background:#0d0d0d;border:1px solid #262626;border-radius:8px;padding:16px;margin:18px 0;font-family:'JetBrains Mono',Consolas,'Courier New',monospace;font-size:14px;color:#d4d4d4;overflow-x:auto;line-height:1.6}
+.code-example .label{font-size:12px;color:#8b8b8b;text-transform:uppercase;margin-bottom:6px;letter-spacing:0.08em}
+.code-example .response{color:#f59e0b;font-weight:700;white-space:pre}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid #262626}
+th{color:#8b8b8b;font-weight:500;text-transform:uppercase;font-size:12px;letter-spacing:0.05em}
+td{color:#e5e5e5}
+tr:hover td{background:#141414}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.highlight{color:#f59e0b;font-weight:600}
+.emphasis{color:#60a5fa;font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>GGUF-ALL — Train a LoRA on Any GGUF, Evaluate Any GGUF Honestly</h1>
+  <p>Train low-rank adaptors on a quantized GGUF and measure how far it is from the clean model</p>
+</div>
+
+<div style="padding:24px 32px">
+
+  <div class="box">
+    <div class="section-title">What is a GGUF?</div>
+    <div class="info">
+      GGUF is the file format used by llama.cpp to run fast inference. That is the short answer.
+      In practice a GGUF file holds the model weights in a packed, quantized layout — usually a
+      few bits per weight instead of 16 — so it fits on a small GPU or even on a CPU.
+    </div>
+    <div class="info">
+      There are many quantized GGUF models around now, from unsloth, bartowski and others, and
+      many of them are very high quality. They are already small and fast, but we usually treat
+      them as fixed artifacts: you download them and use them.
+    </div>
+    <div style="display:flex;justify-content:center;padding:16px 0">
+      <svg width="620" height="150" viewBox="0 0 620 150">
+        <rect x="20" y="35" width="150" height="80" fill="#0d0d0d" stroke="#f59e0b" stroke-width="2" rx="6"/>
+        <text x="95" y="68" text-anchor="middle" fill="#f59e0b" font-size="14" font-family="Consolas" font-weight="bold">model.gguf</text>
+        <text x="95" y="90" text-anchor="middle" fill="#8b8b8b" font-size="11" font-family="Consolas">Q4_K_M · 4.5 bpw</text>
+        <text x="95" y="106" text-anchor="middle" fill="#8b8b8b" font-size="11" font-family="Consolas">packed weights</text>
+
+        <line x1="170" y1="75" x2="250" y2="75" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="250,75 238,69 238,81" fill="#e5e5e5"/>
+
+        <rect x="250" y="42" width="150" height="66" fill="#0d0d0d" stroke="#60a5fa" stroke-width="2" rx="6"/>
+        <text x="325" y="70" text-anchor="middle" fill="#60a5fa" font-size="14" font-family="Consolas" font-weight="bold">llama.cpp</text>
+        <text x="325" y="92" text-anchor="middle" fill="#8b8b8b" font-size="11" font-family="Consolas">fast inference</text>
+
+        <line x1="400" y1="75" x2="470" y2="75" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="470,75 458,69 458,81" fill="#e5e5e5"/>
+
+        <rect x="470" y="48" width="120" height="54" fill="#262626" stroke="#e5e5e5" stroke-width="2" rx="6"/>
+        <text x="530" y="79" text-anchor="middle" fill="#e5e5e5" font-size="13" font-family="Consolas">tokens out</text>
+
+        <text x="310" y="132" text-anchor="middle" fill="#8b8b8b" font-size="11" font-family="Consolas">GGUF = the file format llama.cpp runs</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Train a LoRA on a quantized GGUF</div>
+    <div class="info">
+      A low-rank adaptor (LoRA) is a small pair of trainable matrices added beside a frozen weight:
+    </div>
+    <div class="code-example">
+      <div class="label">LoRA branch</div>
+      <div class="response">y = base(x) + (alpha / r) · B(A(dropout(x)))</div>
+    </div>
+    <div class="info">
+      In GGUF-ALL the base is the GGUF file itself. Nothing is converted to 16-bit first: the
+      quantized bytes stay on the GPU and we dequantize one tensor just before its matmul, then
+      throw the result away. The base stays frozen, only the small LoRA matrices are trained.
+      Because of that you can fine-tune a high-quality quantized model without loading the full
+      precision version — a model can be trained on a 12 GB GPU.
+    </div>
+    <div class="info">
+      After training you get a small adapter. It can be merged into the clean BF16 model later on
+      (never into a GGUF — the adapter is a separate, tiny file).
+    </div>
+    <div style="display:flex;justify-content:center;padding:16px 0">
+      <svg width="620" height="210" viewBox="0 0 620 210">
+        <rect x="20" y="55" width="130" height="70" fill="#0d0d0d" stroke="#f59e0b" stroke-width="2" rx="6"/>
+        <text x="85" y="84" text-anchor="middle" fill="#f59e0b" font-size="13" font-family="Consolas" font-weight="bold">GGUF bytes</text>
+        <text x="85" y="104" text-anchor="middle" fill="#8b8b8b" font-size="10" font-family="Consolas">Q4_K · Q6_K · IQ4_XS</text>
+
+        <line x1="150" y1="90" x2="215" y2="90" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="215,90 203,84 203,96" fill="#e5e5e5"/>
+
+        <rect x="215" y="62" width="120" height="56" fill="#0d0d0d" stroke="#60a5fa" stroke-width="2" rx="6"/>
+        <text x="275" y="86" text-anchor="middle" fill="#60a5fa" font-size="12" font-family="Consolas" font-weight="bold">dequantize</text>
+        <text x="275" y="104" text-anchor="middle" fill="#8b8b8b" font-size="10" font-family="Consolas">one tensor at a time</text>
+
+        <line x1="335" y1="90" x2="395" y2="90" stroke="#e5e5e5" stroke-width="2"/>
+        <polygon points="395,90 383,84 383,96" fill="#e5e5e5"/>
+
+        <rect x="395" y="62" width="110" height="56" fill="#0d0d0d" stroke="#e5e5e5" stroke-width="2" rx="6"/>
+        <text x="450" y="86" text-anchor="middle" fill="#e5e5e5" font-size="12" font-family="Consolas" font-weight="bold">matmul</text>
+        <text x="450" y="104" text-anchor="middle" fill="#8b8b8b" font-size="10" font-family="Consolas">drop the matrix</text>
+
+        <rect x="395" y="140" width="180" height="46" fill="#0d0d0d" stroke="#60a5fa" stroke-width="2" rx="6"/>
+        <text x="485" y="160" text-anchor="middle" fill="#60a5fa" font-size="12" font-family="Consolas" font-weight="bold">LoRA A · B</text>
+        <text x="485" y="175" text-anchor="middle" fill="#8b8b8b" font-size="10" font-family="Consolas">trainable, fp32, GPU</text>
+        <line x1="450" y1="118" x2="450" y2="140" stroke="#60a5fa" stroke-width="2"/>
+        <polygon points="450,140 444,128 456,128" fill="#60a5fa"/>
+
+        <text x="310" y="26" text-anchor="middle" fill="#e5e5e5" font-size="13" font-family="Consolas" font-weight="bold">per-matmul dequant + LoRA</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">CUDA dequant kernels</div>
+    <div class="info">
+      Dequantizing on the fly only pays off if it is fast. So we wrote CUDA dequant kernels that
+      unpack the common GGML types on the GPU right before each matmul. This is what makes
+      training fast while keeping the memory savings — the quantized bytes stay packed in GPU
+      memory, and only one tensor is ever unpacked at a time.
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Web UI</div>
+    <div class="info">
+      There is also a small web interface for the same things — evaluate GGUFs, train a low-rank
+      adaptor, merge an adapter — with live logs, plots and downloads. GGUFs can be given as a
+      local path, a Hugging Face repo file, or a Hugging Face URL.
+    </div>
+    <div style="display:flex;justify-content:center;padding:16px 0">
+      <svg width="620" height="250" viewBox="0 0 620 250">
+        <rect x="10" y="10" width="600" height="230" fill="#0d0d0d" stroke="#262626" stroke-width="1.5" rx="8"/>
+        <rect x="10" y="10" width="600" height="28" fill="#141414" rx="8"/>
+        <circle cx="30" cy="24" r="4" fill="#e4572e"/>
+        <circle cx="44" cy="24" r="4" fill="#f59f3d"/>
+        <circle cx="58" cy="24" r="4" fill="#6fcf97"/>
+
+        <rect x="26" y="50" width="100" height="24" fill="#f59f3d" rx="4"/>
+        <text x="76" y="66" text-anchor="middle" fill="#0b0f0e" font-size="10" font-family="Consolas" font-weight="bold">Evaluate</text>
+        <rect x="134" y="50" width="100" height="24" fill="#1a211e" rx="4"/>
+        <text x="184" y="66" text-anchor="middle" fill="#cbd5e1" font-size="10" font-family="Consolas">Train LoRA</text>
+        <rect x="242" y="50" width="80" height="24" fill="#1a211e" rx="4"/>
+        <text x="282" y="66" text-anchor="middle" fill="#cbd5e1" font-size="10" font-family="Consolas">Merge</text>
+        <rect x="330" y="50" width="110" height="24" fill="#1a211e" rx="4"/>
+        <text x="385" y="66" text-anchor="middle" fill="#cbd5e1" font-size="10" font-family="Consolas">Files &amp; cache</text>
+        <rect x="448" y="50" width="110" height="24" fill="#1a211e" rx="4"/>
+        <text x="503" y="66" text-anchor="middle" fill="#cbd5e1" font-size="10" font-family="Consolas">Job history</text>
+
+        <rect x="26" y="88" width="320" height="26" fill="#f3efe3" rx="3"/>
+        <text x="186" y="105" text-anchor="middle" fill="#0b0f0e" font-size="10" font-family="Consolas">unsloth/LFM2.5-230M-GGUF / model.gguf</text>
+
+        <text x="26" y="140" fill="#8b8b8b" font-size="10" font-family="Consolas">KLD</text>
+        <rect x="70" y="129" width="150" height="14" fill="#f59f3d" rx="2"/>
+        <text x="232" y="140" fill="#f59f3d" font-size="11" font-family="Consolas" font-weight="bold">0.109696</text>
+
+        <text x="26" y="170" fill="#8b8b8b" font-size="10" font-family="Consolas">EAR@20</text>
+        <rect x="70" y="159" width="230" height="14" fill="#6fcf97" rx="2"/>
+        <text x="312" y="170" fill="#6fcf97" font-size="11" font-family="Consolas" font-weight="bold">0.856674</text>
+
+        <text x="26" y="200" fill="#8b8b8b" font-size="10" font-family="Consolas">Top-1</text>
+        <rect x="70" y="189" width="210" height="14" fill="#e5e5e5" rx="2"/>
+        <text x="292" y="200" fill="#e5e5e5" font-size="11" font-family="Consolas" font-weight="bold">0.797319</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Evaluating quantized GGUFs</div>
+    <div class="info">
+      There are lots of quantized GGUF models out there. Some, like the ones from unsloth and
+      bartowski, are great. Some are not. You cannot tell by the file size alone, so the
+      practical question is: how much does a quantized model differ from the clean original?
+    </div>
+    <div class="info">
+      GGUF-ALL answers that too. It runs both models on the same tokens and reports how close the
+      next-token distributions are:
+    </div>
+    <div class="code-example">
+      <div class="label">Metrics</div>
+      <div class="response">KLD      how different the two distributions are (lower is better)
+EAR@20   overlap of the top-20 probability mass (higher is better)
+Top-1    how often the greedy token matches the clean model (higher is better)</div>
+    </div>
+    <div class="info">
+      You are not limited to a default dataset. Point it at your own workflow — agent traces,
+      markdown and JSON files, or Hugging Face datasets. It also works with a small GPU: models
+      can be evaluated one layer at a time when they do not fit in memory.
+    </div>
+    <div class="info">
+      A quick example against the clean LFM2.5-230M model:
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>model</th><th class="num">bpw</th><th class="num">KLD</th><th class="num">EAR@20</th><th class="num">Top-1</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Q4_K_M</td><td class="num">5.26</td><td class="num highlight">0.109696</td><td class="num">0.856674</td><td class="num">0.797319</td></tr>
+          <tr><td>Q8_0</td><td class="num">8.51</td><td class="num highlight">0.001451</td><td class="num">0.983943</td><td class="num">0.973633</td></tr>
+          <tr><td>UD-IQ2_M</td><td class="num">3.59</td><td class="num highlight">0.692419</td><td class="num">0.625360</td><td class="num">0.509677</td></tr>
+          <tr><td>IQ4_XS</td><td class="num">4.93</td><td class="num highlight">0.121156</td><td class="num">0.846663</td><td class="num">0.785955</td></tr>
+          <tr><td>Q4_0</td><td class="num">5.11</td><td class="num highlight">0.238798</td><td class="num">0.782714</td><td class="num">0.712979</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="section-title">Try it</div>
+    <div class="info">
+      Install the package and run either side — training or evaluation — from the command line:
+    </div>
+    <div class="code-example">
+      <div class="label">install</div>
+      <div class="response">pip install gguf-all</div>
+    </div>
+    <div class="info">
+      Source and examples: <a href="https://github.com/w-ahmad1a10/Mixture-of-Quants" style="color:#60a5fa">github.com/w-ahmad1a10/Mixture-of-Quants</a>.
+      The explainer video is on the videos page.
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
