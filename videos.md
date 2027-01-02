@@ -48,4 +48,12 @@ permalink: /videos/
     <p class="video-meta">Your agent's past, one search away · 93s</p>
   </article>
 
+  <article class="video-card">
+    <video controls preload="metadata" poster="/videos/posters/gguf-all.jpg">
+      <source src="/videos/gguf-all-explainer.mp4" type="video/mp4">
+    </video>
+    <h3 class="video-title"><a href="/blog/gguf-all.html">GGUF-ALL</a></h3>
+    <p class="video-meta">Train a LoRA on any GGUF, evaluate any GGUF honestly · 62s</p>
+  </article>
+
 </div>
