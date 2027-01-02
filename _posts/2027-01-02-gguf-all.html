@@ -48,12 +48,12 @@ tr:hover td{background:#141414}
   <div class="box">
     <div class="section-title">What is a GGUF?</div>
     <div class="info">
-      GGUF is the file format used by llama.cpp to run fast inference. That is the short answer.
+      GGUF is the file format used by llama.cpp to run fast inference. 
       In practice a GGUF file holds the model weights in a packed, quantized layout — usually a
       few bits per weight instead of 16 — so it fits on a small GPU or even on a CPU.
     </div>
     <div class="info">
-      There are many quantized GGUF models around now, from unsloth, bartowski and others, and
+      There are many quantized GGUF models around now, from unsloth, Ista Das Labs and others, and
       many of them are very high quality. They are already small and fast, but we usually treat
       them as fixed artifacts: you download them and use them.
     </div>
@@ -190,8 +190,8 @@ tr:hover td{background:#141414}
   <div class="box">
     <div class="section-title">Evaluating quantized GGUFs</div>
     <div class="info">
-      There are lots of quantized GGUF models out there. Some, like the ones from unsloth and
-      bartowski, are great. Some are not. You cannot tell by the file size alone, so the
+      There are lots of quantized GGUF models out there. Some, like the ones from unsloth 
+      are great. Some are not. You cannot tell by the file size alone, so the
       practical question is: how much does a quantized model differ from the clean original?
     </div>
     <div class="info">
@@ -238,7 +238,6 @@ Top-1    how often the greedy token matches the clean model (higher is better)</
       <div class="response">pip install gguf-all</div>
     </div>
     <div class="info">
-      Source and examples: <a href="https://github.com/w-ahmad1a10/Mixture-of-Quants" style="color:#60a5fa">github.com/w-ahmad1a10/Mixture-of-Quants</a>.
       The explainer video is on the videos page.
     </div>
   </div>
